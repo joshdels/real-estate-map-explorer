@@ -12,8 +12,17 @@ import { isProductionMode } from "@/lib/runtime-mode";
 // Links to /explore are plain anchors on purpose: the map explorer attaches
 // its behavior once per page load, so it must be entered with a full navigation.
 
-export function SiteHeader({ current }: { current?: "home" | "providers" | "dashboard" | "staff" }) {
+export function SiteHeader({
+  current,
+  overHero = false,
+}: {
+  current?: "home" | "providers" | "dashboard" | "staff";
+  /** On pages with a dark hero, the header floats transparently over it until
+      the hero is scrolled past, then becomes the solid sticky bar. */
+  overHero?: boolean;
+}) {
   const [open, setOpen] = useState(false);
+  const [pastHero, setPastHero] = useState(false);
   const menuId = useId();
   const navRef = useRef<HTMLElement>(null);
   const [session, refreshSession] = useSession();
@@ -24,6 +33,28 @@ export function SiteHeader({ current }: { current?: "home" | "providers" | "dash
     refreshSession();
     setOpen(false);
   };
+
+  // Over a hero, stay transparent until the hero's bottom edge passes under the
+  // header, then flip to the solid bar. Measure the hero so the flip lands
+  // exactly where the hero ends, not at a guessed scroll distance.
+  useEffect(() => {
+    if (!overHero) return;
+    const headerH = 69;
+    const onScroll = () => {
+      const hero = document.querySelector<HTMLElement>(".home-hero");
+      const bottom = hero
+        ? hero.getBoundingClientRect().bottom
+        : window.innerHeight - window.scrollY;
+      setPastHero(bottom <= headerH);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      window.removeEventListener("resize", onScroll);
+    };
+  }, [overHero]);
 
   // Close the dropdown on Escape or a click outside the nav.
   useEffect(() => {
@@ -43,7 +74,7 @@ export function SiteHeader({ current }: { current?: "home" | "providers" | "dash
   }, [open]);
 
   return (
-    <header className="page-header">
+    <header className={`page-header${overHero && !pastHero ? " page-header-over-hero" : ""}`}>
       <div className="page-header-inner">
         {/* The logo opens the map at /, which is the explorer. It must be a
             plain anchor: the explorer attaches on a full page navigation. */}
@@ -79,6 +110,9 @@ export function SiteHeader({ current }: { current?: "home" | "providers" | "dash
             {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a className="nav-dropdown-link" href="/" onClick={() => setOpen(false)}>Map</a>
             <Link className="nav-dropdown-link" href="/providers" aria-current={current === "providers" ? "page" : undefined} onClick={() => setOpen(false)}>Providers</Link>
+            {!home ? (
+              <Link className="nav-dropdown-link" href="/become-a-provider" onClick={() => setOpen(false)}>Become a Provider</Link>
+            ) : null}
             {home ? (
               <>
                 <Link className="nav-dropdown-link" href={home} onClick={() => setOpen(false)}>My workspace</Link>

@@ -1,0 +1,105 @@
+/* "Call or text now" agent card at the bottom of a lot detail page. */
+.agent-contact {
+  max-width: var(--content-width);
+  margin: 28px auto 0;
+  padding: 0 20px;
+}
+/* In the listing right column the card spans the full width with no extra
+   gutter, as its own card beside the white quick-info card. */
+.detail-side .agent-contact {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.detail-side .agent-contact-actions > * { flex: 1 1 calc(50% - 10px); justify-content: center; }
+/* The spec grid now sits inside Land details, where the wider column fits three
+   columns cleanly and leaves no empty cell. */
+.detail-facts { margin: 16px 0 0; }
+@media (min-width: 640px) {
+  .detail-facts { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+/* Keep the secondary actions readable: white text and icons on a panel with
+   enough contrast against the dark card. `.page-shell a` colors links blue, so
+   these overrides must out-specify it. The Call button keeps its dark text. */
+.page-shell a.agent-contact-action,
+.agent-contact-action,
+.agent-contact-action svg { color: #fff; }
+.agent-contact-action { background: rgb(255 255 255 / 14%); border-color: rgb(255 255 255 / 28%); }
+.page-shell a.agent-contact-action-call,
+.agent-contact-action-call,
+.agent-contact-action-call svg { color: var(--color-night); }
+/* The lot-media buttons that are links (Lot Layout, Routes) must stay white on
+   their colored fills, not inherit the blue page link color. */
+.page-shell a.feature-button { color: #fff; }
+.agent-contact-inner {
+  padding: clamp(20px, 4vw, 32px);
+  border-radius: 18px;
+  background: var(--color-night);
+  color: #fff;
+}
+.agent-contact-kicker {
+  margin: 0 0 14px;
+  font-family: var(--font-display);
+  font-size: clamp(1.2rem, 3vw, 1.4rem);
+  font-weight: 800;
+}
+.agent-contact-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.agent-contact-avatar {
+  display: grid;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--color-brand);
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.agent-contact-who { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.agent-contact-who strong { font-size: 1.05rem; }
+.agent-contact-role { color: #b9bfec; font-size: 0.85rem; }
+.agent-contact-phone {
+  margin-top: 2px;
+  color: #fff;
+  font-size: 1.25rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+.agent-contact-phone:hover { text-decoration: underline; text-underline-offset: 3px; }
+.agent-contact-tagline { margin: 14px 0 0; color: #c5c9dc; font-size: 0.85rem; }
+.agent-contact-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin: 18px 0 0;
+}
+.agent-contact-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 18%);
+  border-radius: 10px;
+  background: rgb(255 255 255 / 10%);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-decoration: none;
+}
+.agent-contact-action:hover { background: rgb(255 255 255 / 18%); }
+.agent-contact-action svg { width: 18px; height: 18px; }
+.agent-contact-action-call {
+  background: var(--color-neon);
+  border-color: transparent;
+  color: var(--color-night);
+}
+.agent-contact-action-call:hover { background: #ffe92e; }
+.agent-contact-action:focus-visible { outline: 3px solid var(--color-neon); outline-offset: 2px; }
+.agent-contact-note { margin: 16px 0 0; color: #9aa0c8; font-size: 0.75rem; }
+

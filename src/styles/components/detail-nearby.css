@@ -1,0 +1,254 @@
+.detail-nearby { display: grid; gap: 12px; }
+.detail-map-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+.detail-map-toolbar {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: #f3f4fd;
+  justify-self: start;
+}
+.detail-map-layer {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink-soft);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.detail-map-layer[aria-pressed="true"] {
+  background: var(--color-brand);
+  color: #fff;
+}
+.detail-map-credit {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.7rem;
+}
+.detail-minimap-interactive {
+  position: relative;
+  width: 100%;
+  height: 400px;
+  overflow: hidden;
+  border-radius: 14px;
+  background: #cdd3ef;
+}
+.detail-minimap-interactive .maplibregl-canvas {
+  border-radius: 14px;
+}
+@media (max-width: 600px) {
+  .detail-map-controls { align-items: flex-start; flex-direction: column; }
+  .detail-minimap-interactive {
+    height: 320px;
+  }
+}
+.nearby-popup .maplibregl-popup-content {
+  padding: 8px 12px;
+  border-radius: 10px;
+  box-shadow: 0 8px 22px rgb(14 18 46 / 28%);
+}
+.nearby-popup .maplibregl-popup-tip { display: none; }
+.nearby-popup-name {
+  display: block;
+  color: var(--color-ink-strong);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+.nearby-popup-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.nearby-pin { cursor: pointer; }
+.nearby-pin:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.nearby-pin {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  background: var(--color-brand);
+  color: #fff;
+  box-shadow: 0 2px 6px rgb(14 18 46 / 35%);
+  font-size: 0.85rem;
+}
+.nearby-pin-school { background: #2f73d8; }
+.nearby-pin-transport { background: #6f78f0; }
+.nearby-pin-dining { background: #e0457b; }
+.nearby-pin-cafe { background: #8a5a2b; }
+.nearby-pin-groceries { background: #2f9e52; }
+.nearby-pin-health { background: #e5484d; }
+.nearby-pin-finance { background: #8a4fd8; }
+/* Grouped place badge: category colour and icons identify what is inside. The
+   icon row sits above the count so the cluster stays compact on the map. */
+.nearby-cluster {
+  box-sizing: border-box;
+  display: flex;
+  width: 50px;
+  height: 50px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 6px;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--color-brand);
+  color: #fff;
+  box-shadow: 0 2px 8px rgb(14 18 46 / 40%);
+  font-weight: 800;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.nearby-cluster-school { background: #2f73d8; }
+.nearby-cluster-transport { background: #6f78f0; }
+.nearby-cluster-dining { background: #e0457b; }
+.nearby-cluster-cafe { background: #8a5a2b; }
+.nearby-cluster-groceries { background: #2f9e52; }
+.nearby-cluster-health { background: #e5484d; }
+.nearby-cluster-finance { background: #8a4fd8; }
+.nearby-cluster-icons {
+  display: flex;
+  min-height: 14px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.nearby-cluster-icon {
+  display: grid;
+  width: 13px;
+  height: 13px;
+  place-items: center;
+  color: #fff;
+  font-size: 0.72rem;
+}
+.nearby-cluster-count { min-width: 1ch; line-height: 1; text-align: center; }
+.nearby-cluster:focus-visible { outline: 3px solid var(--color-brand); outline-offset: 2px; }
+.detail-nearby-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.detail-nearby-chip {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 13px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-surface);
+  color: var(--color-ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.detail-nearby-chip svg { font-size: 1rem; }
+.detail-nearby-chip[aria-pressed="true"] {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: #fff;
+}
+.detail-nearby-chip-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--color-border);
+  color: var(--color-ink);
+  font-size: 0.68rem;
+}
+.detail-nearby-chip[aria-pressed="true"] .detail-nearby-chip-count {
+  background: rgb(255 255 255 / 28%);
+  color: #fff;
+}
+.detail-nearby-chip:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* Premium grouped neighbourhood list (category header + count + rows). */
+.detail-nearby-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(258px, 1fr));
+  gap: 20px 32px;
+}
+.detail-nearby-group { --cat: var(--color-brand); }
+.detail-nearby-group-school { --cat: #2f73d8; }
+.detail-nearby-group-transport { --cat: #6f78f0; }
+.detail-nearby-group-dining { --cat: #e0457b; }
+.detail-nearby-group-cafe { --cat: #8a5a2b; }
+.detail-nearby-group-groceries { --cat: #2f9e52; }
+.detail-nearby-group-health { --cat: #e5484d; }
+.detail-nearby-group-finance { --cat: #8a4fd8; }
+.detail-nearby-group-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 2px;
+  font-size: 1.02rem;
+}
+.detail-nearby-group-icon {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cat);
+  color: #fff;
+  font-size: 1rem;
+}
+.detail-nearby-group-count {
+  color: var(--color-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.detail-nearby-group-list { margin: 0; padding: 0; list-style: none; }
+.detail-nearby-row {
+  padding: 9px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+.detail-nearby-row:last-child { border-bottom: 0; }
+.detail-nearby-row-name {
+  display: block;
+  font-weight: 750;
+  font-size: 0.92rem;
+  color: var(--color-ink);
+}
+.detail-nearby-row-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* MapLibre zoom/navigation controls — ensure visible and themed on both maps */
+.maplibregl-ctrl-bottom-right {
+  z-index: 2;
+  margin: 0 16px 20px 0;
+}
+.maplibregl-ctrl-top-right {
+  margin: 18px 18px 0 0;
+}
+.maplibregl-ctrl-group {
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: 0 8px 22px rgba(26, 30, 74, 0.22);
+}
+.maplibregl-ctrl-group button {
+  width: 34px;
+  height: 34px;
+}
+

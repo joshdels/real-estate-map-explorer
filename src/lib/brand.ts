@@ -19,9 +19,16 @@ export const brand = Object.freeze({
   win:
     "Reach more prepared buyers and use site visits for serious interest.",
   home: Object.freeze({
+    heroKicker: "For land buyers and sellers",
     heroTitle: "Find land on the map. Sell land to ready buyers.",
     heroLead:
-      "See each lot on a satellite map with its size, price, access, and photos. Buyers decide before they visit. Sellers reach people who are ready.",
+      "See each lot by satellite, drone aerials, 360 walkthroughs, and photos, with its size, price, and access. Know the land before you commit to a site visit. Sellers reach people who are ready.",
+    proof: Object.freeze([
+      "Satellite, drone, and 360 views of each lot",
+      "Size, price, and access in one place",
+      "See it before you commit to a site visit",
+    ]),
+    problemKicker: "The problem",
     problemTitle: "A pin and a phone number are not enough.",
     problemLead:
       "Buyers want to know what the land is before they drive out to see it.",
@@ -39,9 +46,11 @@ export const brand = Object.freeze({
         body: "People drive out to lots that were never a fit, and sellers lose the day.",
       }),
     ]),
+    guideKicker: "Your guide",
     guideTitle: "One clear map for land in the Philippines.",
     guideLead:
-      "We put each lot on a satellite map tied to official region, province, and city areas. Buyers compare land in a place they know. Sellers show the full site in one view.",
+      "We put each lot on a satellite map with drone aerials and 360 walkthroughs, tied to official region, province, and city areas. Buyers compare land in a place they know. Sellers show the full site in one view.",
+    stepsKicker: "The plan",
     stepsTitle: "How it works",
     steps: Object.freeze([
       Object.freeze({
@@ -50,13 +59,32 @@ export const brand = Object.freeze({
       }),
       Object.freeze({
         title: "Choose a lot",
-        body: "Tap a lot to see its size, price, access, utilities, and photos.",
+        body: "Tap a lot to see its size, price, access, utilities, photos, drone aerials, and a 360 walkthrough.",
       }),
       Object.freeze({
         title: "List your land",
         body: "Make a seller profile and place your lot on the map for buyers to find.",
       }),
     ]),
+    stakesKicker: "What you avoid",
+    stakesTitle: "Skip the guesswork and the wasted trips.",
+    stakesLead:
+      "Without the full picture, buying or selling land turns into a string of dead ends.",
+    stakes: Object.freeze([
+      Object.freeze({
+        title: "Long drives to the wrong lot",
+        body: "A trip across the province to find the land was never what the listing suggested.",
+      }),
+      Object.freeze({
+        title: "Deals that stall on questions",
+        body: "Buyers hesitate when the size, access, or price are not clear up front.",
+      }),
+      Object.freeze({
+        title: "Good land nobody can find",
+        body: "A lot buried under a single pin is passed over by the people who wanted it.",
+      }),
+    ]),
+    successKicker: "Where it leads",
     benefitsTitle: "Clear land, better decisions.",
     benefits: Object.freeze([
       Object.freeze({

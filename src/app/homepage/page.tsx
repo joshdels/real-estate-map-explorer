@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { HomePage } from "@/components/home/home-page";
 import { SiteFooter, SiteHeader } from "@/components/layout/site-chrome";
+import { ScrollTop } from "@/components/layout/scroll-top";
 import { brand } from "@/lib/brand";
 
 export const metadata: Metadata = {
@@ -12,8 +13,9 @@ export const metadata: Metadata = {
 export default function Homepage() {
   return (
     <div className="page-shell">
-      <SiteHeader current="home" />
+      <SiteHeader current="home" overHero />
       <main id="main"><HomePage /></main>
+      <ScrollTop />
       <SiteFooter />
     </div>
   );

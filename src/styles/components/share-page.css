@@ -1,0 +1,77 @@
+.share-page {
+  display: grid;
+  min-height: 100dvh;
+  place-items: center;
+  padding: 24px 16px;
+  background: linear-gradient(160deg, #eef0fe, #f4f5fc);
+}
+.share-card {
+  display: grid;
+  overflow: hidden;
+  width: min(560px, 100%);
+  border: 1px solid #dce0f4;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 20px 60px rgba(26, 30, 74, 0.16);
+}
+.share-image {
+  width: 100%;
+  max-height: 320px;
+  object-fit: cover;
+}
+.share-body {
+  display: grid;
+  gap: 6px;
+  padding: 24px 24px 28px;
+}
+.share-kicker {
+  margin: 0;
+  color: #6a719a;
+  font-size: 0.68rem;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.share-body h1 {
+  margin: 4px 0 0;
+  color: #1b2240;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.7rem;
+  letter-spacing: -0.02em;
+}
+.share-price {
+  margin: 2px 0;
+  color: #3b41c7;
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+.share-address {
+  margin: 0;
+  color: #4b5570;
+  font-weight: 700;
+}
+.share-facts {
+  margin: 0 0 6px;
+  color: #6a719a;
+  font-size: 0.85rem;
+}
+.share-cta {
+  justify-self: start;
+  margin-top: 10px;
+  padding: 11px 18px;
+  border-radius: 10px;
+  background: #4f57e3;
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
+}
+.share-cta:hover {
+  background: #3b41c7;
+}
+.share-note {
+  margin: 14px 0 0;
+  color: #818aa8;
+  font-size: 0.72rem;
+  line-height: 1.5;
+}
+

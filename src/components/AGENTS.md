@@ -6,7 +6,7 @@ Adds to the root and `src/AGENTS.md`.
 
 - `layout/` — `SiteHeader`, `SiteFooter` for scrolling pages.
 - `listings/` — `ListingCard`, `ListingTools` (share / report), `Stars`, `AreaSearch`.
-- `home/`, `providers/`, `property/`, `dashboard/`, `staff/` — one surface each.
+- `home/`, `providers/`, `property/`, `dashboard/`, `staff/` — one surface each. `home/home-page.tsx` follows the StoryBrand 7 framework (character, problem, guide, plan, call to action, stakes, success) and uses the become-a-provider editorial style (`.section-kicker`, hairline card grids). All its section icons are named Phosphor icons from `@phosphor-icons/react/dist/ssr`; do not swap in emoji, Unicode, or another icon set.
 - `explorer/map-explorer.tsx` — static markup for the map explorer. Behavior is attached by `src/explorer/`.
 - `ui/lot-loading-screen.tsx` — shared lot-route loading screen and click feedback for property links.
 - The provider dashboard uses a left portal rail on wide screens and a compact horizontal section navigator on smaller screens.

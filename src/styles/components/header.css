@@ -1,0 +1,296 @@
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 28px;
+  padding: 0 24px;
+  border-bottom: 1px solid #dfe5df;
+  background: rgba(255, 255, 255, 0.96);
+  box-shadow: 0 4px 24px rgba(26, 30, 74, 0.08);
+  backdrop-filter: blur(14px);
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: #1b2240;
+  text-decoration: none;
+}
+.brand-mark {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  place-items: center;
+  border-radius: 13px 13px 13px 4px;
+  background: #4f57e3;
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+.brand > span:last-child {
+  display: grid;
+  gap: 1px;
+}
+.brand strong {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.12rem;
+  letter-spacing: -0.02em;
+}
+.brand small {
+  color: #727aa0;
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site-nav .site-nav-link {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  padding-inline: 14px;
+  border-radius: 999px;
+  color: #303961;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+.site-nav .site-nav-link:hover {
+  background: #f0f1f8;
+  color: var(--color-brand-dark);
+}
+.view-switch {
+  display: inline-flex;
+  padding: 4px;
+  border: 1px solid #d9dcef;
+  border-radius: 999px;
+  background: #f1f2f8;
+}
+.view-switch button {
+  display: inline-flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 7px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: #515a79;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 800;
+  transition: background 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+}
+.view-switch button span {
+  font-size: 0.92em;
+}
+.view-switch button:hover {
+  color: #4f57e3;
+}
+.view-switch button.is-active {
+  background: #fff;
+  color: #3b41c7;
+  box-shadow: 0 2px 8px rgba(26, 30, 74, 0.14);
+}
+.view-switch button:focus-visible {
+  outline: 2px solid #4f57e3;
+  outline-offset: 2px;
+}
+.site-nav .nav-cta {
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  justify-content: center;
+  padding-inline: 20px;
+  border: 0;
+  border-radius: 999px;
+  background: #4f57e3;
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.84rem;
+  font-weight: 800;
+  text-decoration: none;
+  box-shadow: 0 6px 16px rgba(79, 87, 227, 0.24);
+  transition: background 0.16s ease, transform 0.16s ease;
+}
+.site-nav .nav-cta:hover {
+  background: #3b41c7;
+  transform: translateY(-1px);
+}
+.site-nav .nav-cta:focus-visible {
+  outline: 2px solid #3b41c7;
+  outline-offset: 2px;
+}
+.map-area-filter {
+  position: fixed;
+  z-index: 610;
+  top: 88px;
+  left: 50%;
+  display: flex;
+  overflow: hidden;
+  transform: translateX(-50%);
+  border: 1px solid #d9dcef;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 96%);
+  box-shadow: 0 10px 28px rgb(20 27 69 / 18%);
+}
+.map-area-filter label + label {
+  border-left: 1px solid #d9dcef;
+}
+.map-area-filter select {
+  /* Fixed width so a long province or city name does not resize the control. */
+  width: 190px;
+  min-width: 190px;
+  max-width: 190px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 34px 0 16px;
+  border: 0;
+  background: transparent;
+  color: var(--color-ink-strong);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.map-area-filter select:focus-visible {
+  position: relative;
+  outline: 3px solid var(--color-brand);
+  outline-offset: -3px;
+}
+.map-area-filter select:disabled {
+  color: var(--color-muted);
+  cursor: not-allowed;
+}
+@media (max-width: 600px) {
+  .map-area-filter {
+    top: 76px;
+    width: calc(100% - 24px);
+  }
+  .map-area-filter label {
+    min-width: 0;
+    flex: 1;
+  }
+  .map-area-filter select {
+    width: 100%;
+    min-width: 0;
+    max-width: none;
+    padding-inline: 12px 26px;
+  }
+  .map-only-shell .maplibregl-ctrl-top-right {
+    top: 62px;
+  }
+}
+
+/* Map-only explorer: let the satellite map show behind the header. A soft top
+   scrim keeps the brand and links readable without a solid white bar. */
+.map-only-shell .site-header {
+  border-bottom-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+.map-only-shell .site-header .brand { color: #fff; }
+.map-only-shell .site-header .brand small { color: rgb(255 255 255 / 82%); }
+/* Over the map the nav links read as white-outlined glass buttons, matching the
+   over-hero nav and the area-filter pill, not plain text. */
+.map-only-shell .site-header .site-nav-link {
+  border: 1px solid rgb(255 255 255 / 55%);
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+}
+.map-only-shell .site-header .site-nav-link:hover {
+  border-color: #fff;
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+
+/* On wide screens the area filter sits up inside the (transparent) header band,
+   centred between the brand and the nav, above the header so it stays clickable. */
+@media (min-width: 1024px) {
+  .map-only-shell .map-area-filter {
+    top: 14px;
+    z-index: 760;
+  }
+}
+
+/* Extend the map canvas up under the transparent header so the map (not the
+   shell background) shows behind the nav in map-only mode. */
+.map-only-shell .map { top: 0; }
+
+/* Map-only: push the zoom controls below the transparent header, and give the
+   white nav text a dark shadow so it stays readable over bright map areas. */
+@media (min-width: 601px) {
+  .map-only-shell .maplibregl-ctrl-top-right {
+    margin-top: 80px;
+  }
+}
+.map-only-shell .site-header .brand,
+.map-only-shell .site-header .brand small,
+.map-only-shell .site-header .site-nav-link {
+  text-shadow: 0 1px 3px rgb(8 14 30 / 60%), 0 0 2px rgb(8 14 30 / 45%);
+}
+
+/* Map-only nav, arranged like the homepage over-hero navbar: white-bordered
+   Login, solid CTA, and a CSS-only (<details>) burger menu. */
+.map-only-shell .site-header .map-nav-login {
+  min-height: 42px;
+  padding-inline: 18px;
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: 999px;
+  background: rgb(255 255 255 / 6%);
+  color: #fff;
+}
+.map-only-shell .site-header .map-nav-login:hover {
+  border-color: #fff;
+  background: rgb(255 255 255 / 16%);
+  color: #fff;
+}
+.map-menu {
+  position: relative;
+}
+.map-menu > summary {
+  display: inline-grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 45%);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 8%);
+  color: #fff;
+  font-size: 1.3rem;
+  cursor: pointer;
+  list-style: none;
+}
+.map-menu > summary::-webkit-details-marker { display: none; }
+.map-menu > summary:hover { border-color: #fff; background: rgb(255 255 255 / 18%); }
+.map-menu[open] > summary { border-color: #fff; background: rgb(255 255 255 / 18%); }
+.map-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  display: grid;
+  min-width: 210px;
+  padding: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: 16px;
+  background: #fff;
+  box-shadow: 0 18px 44px rgb(20 27 69 / 22%);
+}
+.map-menu-panel a {
+  display: flex;
+  min-height: 42px;
+  align-items: center;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--color-ink-strong);
+  font-size: 0.9rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+.map-menu-panel a:hover { background: var(--color-tint); color: var(--color-brand-dark); }

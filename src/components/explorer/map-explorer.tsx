@@ -32,8 +32,6 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         <span><strong>{brand.name}</strong><small>{brand.tagline}</small></span>
       </a>
       <nav className="site-nav" aria-label="Primary navigation">
-        <a className="site-nav-link map-nav-secondary" href="/homepage">Home</a>
-        <a className="site-nav-link map-nav-secondary" href="/providers">Providers</a>
         <div className="view-switch" role="group" aria-label="Choose how to browse lots">
           <button id="view-map-button" type="button" className="is-active" aria-pressed="true">
             <i className="ph ph-map-pin" aria-hidden="true" /> Map
@@ -44,6 +42,20 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         </div>
         <a className="site-nav-link map-nav-login" href="/login">Login</a>
         <a className="nav-cta" href="/become-a-provider">Become a Provider</a>
+        {/* CSS-only menu (native <details>): no React state, keeps this markup
+            declarative. Links are plain anchors so the explorer re-attaches. */}
+        <details className="map-menu">
+          <summary className="nav-burger" aria-label="Open menu">
+            <i className="ph ph-list" aria-hidden="true" />
+          </summary>
+          <div className="map-menu-panel" role="menu">
+            <a href="/homepage" role="menuitem">Home</a>
+            <a href="/" role="menuitem">Map</a>
+            <a href="/providers" role="menuitem">Providers</a>
+            <a href="/become-a-provider" role="menuitem">Become a Provider</a>
+            <a href="/login" role="menuitem">Login</a>
+          </div>
+        </details>
         {/* eslint-enable @next/next/no-html-link-for-pages */}
       </nav>
     </header>
