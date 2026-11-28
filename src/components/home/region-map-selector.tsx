@@ -109,7 +109,7 @@ export function RegionMapSelector() {
             {regionPaths.map((region) => region.path && (
               <a
                 key={region.code}
-                href={`/explore?region=${encodeURIComponent(region.code)}`}
+                href={`/?region=${encodeURIComponent(region.code)}`}
                 aria-label={`View land in ${region.name}`}
                 onMouseEnter={() => setHovered(region.label)}
                 onMouseLeave={() => setHovered((current) => (current === region.label ? null : current))}

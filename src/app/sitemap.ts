@@ -14,7 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
 
   const core: MetadataRoute.Sitemap = [
     { url: absoluteUrl("/"), lastModified: now, changeFrequency: "daily", priority: 1 },
-    { url: absoluteUrl("/explore"), lastModified: now, changeFrequency: "daily", priority: 0.9 },
+    { url: absoluteUrl("/homepage"), lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/providers"), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: absoluteUrl("/become-a-provider"), lastModified: now, changeFrequency: "monthly", priority: 0.5 },
   ];

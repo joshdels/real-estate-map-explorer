@@ -8,9 +8,8 @@ export function BecomeProvider() {
     <>
       <section className="provider-hero page-section" aria-labelledby="provider-title">
         <div>
-          <p className="section-kicker">Your land business, clearly presented</p>
           <h1 id="provider-title">You know the land. We help buyers understand each lot plan.</h1>
-          <p className="section-lead">You lead the listing. Open Lot Plans gives you the map, tools, and support to reach land buyers and stay in control.</p>
+          <p className="section-lead">You lead the listing. {brand.name} gives you the map and tools to reach land buyers.</p>
           <div className="provider-actions">
             <Link className="primary-action" href="/dashboard">Create a provider profile</Link>
             <a className="secondary-action" href="/list-property">List a lot plan</a>

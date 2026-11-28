@@ -1,159 +1,140 @@
-"use client";
-
 import Link from "next/link";
-import { ArrowRight, Buildings, MapPinLine, UsersThree } from "@phosphor-icons/react";
-import { brand } from "@/lib/brand";
 import {
-  KIND_LABELS,
-  providerRatings,
-  publicListings,
-  rankedProviders,
-  suggestedListings,
-} from "@/lib/listings";
-import type { Property } from "@/lib/types";
-import { AreaSearch } from "@/components/listings/area-search";
-import { ListingCard, Stars } from "@/components/listings/listing-card";
-import { useDataset } from "@/hooks/use-dataset";
+  ArrowRight,
+  Compass,
+  CursorClick,
+  MapPin,
+  MapTrifold,
+  Path,
+  Scales,
+  Storefront,
+  UsersThree,
+  Warning,
+} from "@phosphor-icons/react/dist/ssr";
+import { brand } from "@/lib/brand";
 import { RegionMapSelector } from "@/components/home/region-map-selector";
 
+const problemIcons = [Warning, CursorClick, Path];
+const stepIcons = [MapPin, CursorClick, Storefront];
+const benefitIcons = [MapTrifold, Scales, UsersThree];
+
 export function HomePage() {
-  const { data } = useDataset();
-  const ratings = providerRatings(data.reviews);
-  const providers = new Map(data.providers.map((item) => [item.id, item]));
-  const listings = publicListings(data);
-  const topProviders = rankedProviders(data).filter((item) => item.listings.length > 0).slice(0, 4);
-
-  const cards = (properties: Property[]) => (
-    <div className="card-grid">
-      {properties.map((property) => (
-        <ListingCard
-          key={property.id}
-          property={property}
-          provider={providers.get(property.providerId ?? "")}
-          rating={ratings.get(property.providerId ?? "")}
-        />
-      ))}
-    </div>
-  );
-
+  const { home } = brand;
   return (
     <>
-      <section className="hero" aria-labelledby="hero-title">
-        <div className="hero-inner">
-          <h1 id="hero-title">Find land for sale. See <span className="hero-title-accent">exactly where</span> it lies.</h1>
-          <p className="hero-lead">{brand.positioning}</p>
-          <AreaSearch />
-          <dl className="hero-stats">
-            <div><dt>Listings</dt><dd>{listings.length}</dd></div>
-            <div><dt>Providers</dt><dd>{data.providers.length}</dd></div>
-            <div><dt>Provinces searchable</dt><dd>88</dd></div>
-          </dl>
-        </div>
-      </section>
-
-      <section className="page-section" aria-labelledby="audience-title">
-        <div className="section-heading">
-          <div>
-            <p className="section-kicker">Who we serve</p>
-            <h2 id="audience-title">One clear view of land, from first search to the next development</h2>
-            <p className="section-lead">Find individual lots, present land for sale, or compare sites for a larger acquisition and expansion plan.</p>
+      <section className="home-hero" aria-labelledby="hero-title">
+        <div className="home-wrap home-hero-inner">
+          <p className="home-eyebrow">{brand.tagline}</p>
+          <h1 id="hero-title">{home.heroTitle}</h1>
+          <p className="home-hero-lead">{home.heroLead}</p>
+          <div className="home-actions">
+            {/* Plain anchor: the map explorer attaches on a full navigation. */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a className="primary-action" href="/">Open the map <ArrowRight aria-hidden="true" /></a>
+            <Link className="secondary-action secondary-action-light" href="/become-a-provider">List your land</Link>
           </div>
         </div>
-        <div className="lane-grid">
-          <article className="lane">
-            <MapPinLine className="lane-icon" aria-hidden="true" />
-            <h3>Land buyers</h3>
-            <p>Search by place, compare mapped lot shapes and prices, and review the details before contacting a provider.</p>
-            <a className="lane-link" href="/explore">Explore lots <ArrowRight aria-hidden="true" /></a>
-          </article>
-          <article className="lane">
-            <UsersThree className="lane-icon" aria-hidden="true" />
-            <h3>Owners and brokers</h3>
-            <p>Present the boundary, price, access, utilities, photos, and availability buyers need to understand your land.</p>
-            <a className="lane-link" href="/list-property">List your lot <ArrowRight aria-hidden="true" /></a>
-          </article>
-          <article className="lane">
-            <Buildings className="lane-icon" aria-hidden="true" />
-            <h3>Developers and land teams</h3>
-            <p>Compare sites for land acquisition, organize related lots, and present an illustrative masterplan for phased sales or expansion.</p>
-            <Link className="lane-link" href="/providers">View provider plans <ArrowRight aria-hidden="true" /></Link>
-          </article>
+      </section>
+
+      <section className="home-section" aria-labelledby="problem-title">
+        <div className="home-wrap">
+          <header className="home-head">
+            <h2 id="problem-title">{home.problemTitle}</h2>
+            <p>{home.problemLead}</p>
+          </header>
+          <div className="home-grid">
+            {home.problems.map((item, index) => {
+              const Icon = problemIcons[index] ?? Warning;
+              return (
+                <article className="home-card" key={item.title}>
+                  <span className="home-card-icon" aria-hidden="true"><Icon /></span>
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                </article>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      <div className="page-section">
-        <RegionMapSelector />
+      <section className="home-section home-guide" aria-labelledby="guide-title">
+        <div className="home-wrap home-guide-inner">
+          <span className="home-guide-icon" aria-hidden="true"><Compass /></span>
+          <h2 id="guide-title">{home.guideTitle}</h2>
+          <p>{home.guideLead}</p>
+          <div className="home-actions">
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a className="primary-action" href="/">Open the map <ArrowRight aria-hidden="true" /></a>
+          </div>
+        </div>
+      </section>
+
+      <section className="home-section" aria-labelledby="steps-title">
+        <div className="home-wrap">
+          <header className="home-head">
+            <h2 id="steps-title">{home.stepsTitle}</h2>
+          </header>
+          <ol className="home-steps">
+            {home.steps.map((item, index) => {
+              const Icon = stepIcons[index] ?? MapPin;
+              return (
+                <li className="home-step" key={item.title}>
+                  <span className="home-step-number" aria-hidden="true">{index + 1}</span>
+                  <span className="home-step-icon" aria-hidden="true"><Icon /></span>
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </section>
+
+      <div className="home-section">
+        <div className="home-wrap">
+          <RegionMapSelector />
+        </div>
       </div>
 
-      <section className="page-section page-section-tint" aria-labelledby="suggested-title">
-        <div className="section-heading">
-          <div>
-            <p className="section-kicker">Suggested for you</p>
-            <h2 id="suggested-title">From our best-reviewed providers</h2>
-            <p className="section-lead">Based on buyer reviews. Several good reviews matter more than one rating.</p>
+      <section className="home-section" aria-labelledby="benefits-title">
+        <div className="home-wrap">
+          <header className="home-head">
+            <h2 id="benefits-title">{home.benefitsTitle}</h2>
+          </header>
+          <div className="home-grid">
+            {home.benefits.map((item, index) => {
+              const Icon = benefitIcons[index] ?? MapTrifold;
+              return (
+                <article className="home-card" key={item.title}>
+                  <span className="home-card-icon" aria-hidden="true"><Icon /></span>
+                  <h3>{item.title}</h3>
+                  <p>{item.body}</p>
+                </article>
+              );
+            })}
           </div>
-          <a className="section-link" href="/explore">See all recommended <ArrowRight aria-hidden="true" /></a>
-        </div>
-        {cards(suggestedListings(data, 6))}
-      </section>
-
-      <section className="page-section" aria-labelledby="providers-title">
-        <div className="section-heading">
-          <div>
-            <p className="section-kicker">Our clients</p>
-            <h2 id="providers-title">Providers buyers rate highly</h2>
-          </div>
-          <Link className="section-link" href="/providers">All providers <ArrowRight aria-hidden="true" /></Link>
-        </div>
-        <div className="provider-grid">
-          {topProviders.map(({ provider, rating, listings: owned }) => (
-            <Link key={provider.id} className="provider-card" href={`/providers/${encodeURIComponent(provider.id)}`}>
-              <span className="provider-avatar" aria-hidden="true">{provider.name.replace(/^Sample\s+/i, "").slice(0, 2).toUpperCase()}</span>
-              <strong>{provider.name}</strong>
-              <span className="provider-meta">{KIND_LABELS[provider.kind]}{provider.serviceArea ? ` · ${provider.serviceArea}` : ""}</span>
-              <Stars rating={rating} />
-              <span className="provider-meta">{owned.length} {owned.length === 1 ? "listing" : "listings"}{provider.staffReviewed ? " · Staff reviewed" : ""}</span>
-            </Link>
-          ))}
         </div>
       </section>
 
-      <section className="page-section brand-story" aria-labelledby="brand-story-title">
-        <div className="brand-story-copy">
-          <p className="section-kicker">You bring the land. We help buyers understand it.</p>
-          <h2 id="brand-story-title">Your experience leads the way</h2>
-          <p>Owners, brokers, and developers know their land and the buyers they want to serve. That knowledge is the heart of every useful listing.</p>
-          <p>{brand.name} gives you the map, presentation tools, and support to make each parcel easier to find and understand while you stay in control.</p>
-          <div className="brand-story-actions">
-            <a className="brand-story-primary" href="/explore">Find land for sale <ArrowRight aria-hidden="true" /></a>
-            <a className="brand-story-secondary" href="/list-property">Present your land</a>
-          </div>
-        </div>
-        <div className="brand-story-principles" aria-label="What guides the service">
-          <article>
-            <span aria-hidden="true">01</span>
-            <div><h3>Your land leads</h3><p>You decide what to present and keep the information current.</p></div>
+      <section className="home-section" aria-labelledby="cta-title">
+        <div className="home-wrap home-cta">
+          <h2 id="cta-title" className="sr-only">Get started</h2>
+          <article className="home-cta-card">
+            <div>
+              <h3>{home.buyerCtaTitle}</h3>
+              <p>{home.buyerCtaLead}</p>
+            </div>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a className="primary-action" href="/">Open the map</a>
           </article>
-          <article>
-            <span aria-hidden="true">02</span>
-            <div><h3>We make it visible</h3><p>Clear boundaries, photos, prices, and details help buyers notice the right lot.</p></div>
-          </article>
-          <article>
-            <span aria-hidden="true">03</span>
-            <div><h3>You stay in control</h3><p>Manage availability, organize listings, and choose what to feature.</p></div>
+          <article className="home-cta-card home-cta-card-dark">
+            <div>
+              <h3>{home.sellerCtaTitle}</h3>
+              <p>{home.sellerCtaLead}</p>
+            </div>
+            <Link className="primary-action" href="/become-a-provider">List your land</Link>
           </article>
         </div>
-      </section>
-
-      <section className="page-section service-band" aria-labelledby="service-title">
-        <p className="section-kicker">Built for land buyers and sellers</p>
-        <h2 id="service-title">Everything needed to find, present, and manage land for sale</h2>
-        <ol className="service-steps">
-          <li><strong>Easy to find by location</strong><span>Buyers can search by region, province, and city, then see each available lot on the map.</span></li>
-          <li><strong>Clear land details</strong><span>Show the price, lot area, shape, road access, utilities, photos, nearby places, and useful routes in one listing.</span></li>
-          <li><strong>Simple tools for sellers</strong><span>Create listings, organize lots, update their status, and feature the land you want buyers to notice.</span></li>
-          <li><strong>Support when you need it</strong><span>Our staff can help prepare a listing and review reports so land information stays useful.</span></li>
-        </ol>
       </section>
     </>
   );

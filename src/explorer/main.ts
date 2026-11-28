@@ -14,6 +14,7 @@ import {
   formatPrice,
   listingsInBounds,
   providerRatings,
+  publicListings,
   type ListingCriteria,
   type ListingSort,
   type ProviderRating,
@@ -70,6 +71,19 @@ async function start(): Promise<void> {
     (property, reason) =>
       void store.reportListing(property.id, reason, property.title),
   );
+  const openDetails = (property: Property) => {
+    listingPortal.current?.select(property.id);
+    map.focus(property);
+    details.open(
+      property,
+      () => map.toggleRoutes(property),
+      () => map.toggleMeasurements(property),
+      (request) => media.open(request),
+      () => map.focus(property),
+      (selected, reason) => void store.reportListing(selected.id, reason, selected.title),
+    );
+  };
+  map.onPropertySelect(openDetails);
   details.onClose = () => map.clearSelection();
   const query = new URLSearchParams(location.search);
   if (query.get("view") !== "list") listingPortal.current.showMap();
@@ -93,7 +107,7 @@ async function start(): Promise<void> {
   }
   await Promise.all([map.whenReady(), listingPortal.current.areaReady]);
   finishLoading();
-  if (deepLinkProperty) map.openPreview(deepLinkProperty);
+  if (deepLinkProperty) openDetails(deepLinkProperty);
   window.addEventListener("keydown", (event) => {
     if (event.key === "ArrowLeft" && !qs<HTMLElement>("#media-dialog").hidden)
       media.nextGallery(-1);
@@ -132,6 +146,8 @@ function setupListingPortal(
   const purpose = qs<HTMLSelectElement>("#filter-purpose");
   const propertyType = qs<HTMLSelectElement>("#filter-type");
   const sort = qs<HTMLSelectElement>("#filter-sort");
+  const mapProvince = qs<HTMLSelectElement>("#map-filter-province");
+  const mapCity = qs<HTMLSelectElement>("#map-filter-city");
   const panel = qs<HTMLElement>("#property-search");
   const filterButtons = Array.from(
     document.querySelectorAll<HTMLButtonElement>("[data-listing-filter]"),
@@ -188,8 +204,8 @@ function setupListingPortal(
     minPrice: Number(minimumPrice.value) || undefined,
     maxPrice: Number(maximumPrice.value) || undefined,
     regionCode: region.value || undefined,
-    provinceCode: province.value || undefined,
-    cityCode: city.value || undefined,
+    provinceCode: mapProvince.value || province.value || undefined,
+    cityCode: mapCity.value || city.value || undefined,
     sort: sort.value as ListingSort,
   });
 
@@ -203,6 +219,50 @@ function setupListingPortal(
   const sentinel = document.createElement("div");
   sentinel.className = "property-list-sentinel";
   sentinel.setAttribute("aria-hidden", "true");
+
+  const syncMapCities = () => {
+    const selected = mapCity.value;
+    const entries = new Map<string, string>();
+    if (index) {
+      index.cities
+        .filter((entry) => !mapProvince.value || entry.province === mapProvince.value)
+        .forEach((entry) => entries.set(entry.code, entry.name));
+    } else {
+      publicListings(data)
+        .filter((property) => !mapProvince.value || property.adminArea?.provinceCode === mapProvince.value)
+        .forEach((property) => {
+          const area = property.adminArea;
+          if (area?.cityCode && area.city) entries.set(area.cityCode, area.city);
+        });
+    }
+    const cities = [...entries].sort((a, b) => a[1].localeCompare(b[1]));
+    mapCity.replaceChildren(
+      new Option("All cities", ""),
+      ...cities.map(([code, name]) => new Option(name, code)),
+    );
+    mapCity.value = entries.has(selected) ? selected : "";
+    mapCity.disabled = !mapProvince.value || cities.length === 0;
+  };
+
+  const syncMapProvinces = () => {
+    const selected = mapProvince.value;
+    const entries = new Map<string, string>();
+    if (index) {
+      index.provinces.forEach((entry) => entries.set(entry.code, entry.name));
+    } else {
+      publicListings(data).forEach((property) => {
+        const area = property.adminArea;
+        if (area?.provinceCode && area.province) entries.set(area.provinceCode, area.province);
+      });
+    }
+    const provinces = [...entries].sort((a, b) => a[1].localeCompare(b[1]));
+    mapProvince.replaceChildren(
+      new Option("All provinces", ""),
+      ...provinces.map(([code, name]) => new Option(name, code)),
+    );
+    mapProvince.value = entries.has(selected) ? selected : "";
+    syncMapCities();
+  };
 
   const buildCard = (property: Property) => {
     const card = propertyCard(property, {
@@ -273,7 +333,9 @@ function setupListingPortal(
   };
 
   const render = (nextData: Dataset = data) => {
+    const changedData = nextData !== data;
     data = nextData;
+    if (changedData) syncMapProvinces();
     filteredProperties = filterListings(data, criteria());
     // Filters control the available markers. The side list is narrowed further
     // by the current map bounds without removing off-screen markers.
@@ -324,10 +386,27 @@ function setupListingPortal(
     city.disabled = !province.value;
   };
 
+  // The map top-bar selects (mapProvince/mapCity) are the source of truth on the
+  // public map; the sidebar selects mirror them. Read whichever is set so the
+  // area outline follows the selection even if the two ever fall out of sync.
+  const selectedProvinceCode = () => mapProvince.value || province.value;
+  const selectedCityCode = () => mapCity.value || city.value;
+
+  // Reset frame: the whole country from the region extent, matching first load.
+  // Falls back to the listing markers only if the boundary file is unavailable.
+  const frameCountry = () => {
+    void boundaries
+      .countryBounds()
+      .then((bbox) => map.frameBounds(bbox))
+      .catch(() => map.showAll());
+  };
+
   const showSelectedArea = async () => {
     if (!index) return;
-    const provinceEntry = index.provinces.find((item) => item.code === province.value);
-    const cityEntry = index.cities.find((item) => item.code === city.value);
+    const provinceCode = selectedProvinceCode();
+    const cityCode = selectedCityCode();
+    const provinceEntry = index.provinces.find((item) => item.code === provinceCode);
+    const cityEntry = index.cities.find((item) => item.code === cityCode);
     const target = cityEntry ?? provinceEntry;
     if (!target || !provinceEntry) {
       // No province picked: outline the whole region when one is selected.
@@ -336,7 +415,7 @@ function setupListingPortal(
         areaStatus.textContent = "";
         frame(() => {
           map.showArea();
-          map.showAll();
+          frameCountry();
         });
         return;
       }
@@ -344,7 +423,7 @@ function setupListingPortal(
       try {
         const outline = await boundaries.regionOutline(regionEntry.code);
         // Ignore the result if the selection changed while the outline loaded.
-        if (region.value !== regionEntry.code || province.value) return;
+        if (region.value !== regionEntry.code || selectedProvinceCode()) return;
         if (!outline) {
           frame(() => {
             map.showArea();
@@ -362,7 +441,7 @@ function setupListingPortal(
     try {
       const outline = await boundaries.outline(provinceEntry.code, cityEntry?.code);
       // Ignore the result if the selection changed while the outline loaded.
-      if ((city.value || province.value) !== target.code) return;
+      if ((selectedCityCode() || selectedProvinceCode()) !== target.code) return;
       // Frame the real outline geometry when we have it, falling back to the
       // index bbox only when the outline could not be loaded.
       const box = outline ? featureBounds(outline) : target.bbox;
@@ -392,6 +471,28 @@ function setupListingPortal(
   [region, province, city].forEach((control) =>
     control.addEventListener("change", () => onAreaChange(control)),
   );
+  mapProvince.addEventListener("change", () => {
+    mapCity.value = "";
+    province.value = "";
+    city.value = "";
+    // Clear the region too, so returning to "All provinces" frames the whole
+    // country instead of staying zoomed to the last province's region.
+    region.value = "";
+    syncMapCities();
+    if (index && mapProvince.value) {
+      province.value = mapProvince.value;
+      const entry = index.provinces.find((item) => item.code === mapProvince.value);
+      if (entry) region.value = entry.region;
+    }
+    syncAreaOptions();
+    render();
+    void showSelectedArea();
+  });
+  mapCity.addEventListener("change", () => {
+    city.value = mapCity.value;
+    render();
+    void showSelectedArea();
+  });
   const setStatusFilter = (value: string) => {
     filter = value;
     filterButtons.forEach((item) => {
@@ -434,21 +535,38 @@ function setupListingPortal(
   purpose.value = params.get("purpose") ?? "";
   propertyType.value = params.get("type") ?? "";
   if (params.get("sort")) sort.value = params.get("sort") ?? "recommended";
+  syncMapProvinces();
+  const requestedProvince = params.get("province") ?? "";
+  if ([...mapProvince.options].some((option) => option.value === requestedProvince)) {
+    mapProvince.value = requestedProvince;
+    syncMapCities();
+    const requestedCity = params.get("city") ?? "";
+    if ([...mapCity.options].some((option) => option.value === requestedCity)) {
+      mapCity.value = requestedCity;
+    }
+  }
   render(initialData);
-  // First load frames the whole Philippines using the region boundaries extent,
-  // falling back to the listing markers if the boundary file is unavailable.
-  frame(() => {
-    void boundaries
-      .countryBounds()
-      .then((bbox) => map.frameBounds(bbox))
-      .catch(() => map.showAll());
-  });
+  // First load frames the whole Philippines, same as clearing the filters.
+  frame(frameCountry);
 
   areaStatus.textContent = "Loading official area list…";
   const areaReady = boundaries
     .index()
     .then((loaded) => {
       index = loaded;
+      syncMapProvinces();
+      // Re-apply a deep-linked province/city now that the full index is loaded.
+      // Before it arrives, syncMapProvinces only lists provinces that have a
+      // listing, so a link to any other area was dropped on first pass.
+      if (!mapProvince.value && requestedProvince &&
+        [...mapProvince.options].some((option) => option.value === requestedProvince)) {
+        mapProvince.value = requestedProvince;
+        syncMapCities();
+        const requestedCity = params.get("city") ?? "";
+        if ([...mapCity.options].some((option) => option.value === requestedCity)) {
+          mapCity.value = requestedCity;
+        }
+      }
       fillOptions(region, "All regions", index.regions, params.get("region") ?? "");
       province.replaceChildren(
         new Option("All provinces", ""),
@@ -459,8 +577,15 @@ function setupListingPortal(
       if (provinceEntry) region.value = provinceEntry.region;
       syncAreaOptions();
       city.value = params.get("city") ?? "";
+      if (mapProvince.value) {
+        province.value = mapProvince.value;
+        const selectedProvince = index.provinces.find((item) => item.code === mapProvince.value);
+        if (selectedProvince) region.value = selectedProvince.region;
+        syncAreaOptions();
+        city.value = mapCity.value;
+      }
       areaStatus.textContent = "";
-      if (region.value || province.value) {
+      if (region.value || province.value || mapProvince.value) {
         render();
         void showSelectedArea();
       }
@@ -486,8 +611,6 @@ function setupListingPortal(
 }
 
 function finishLoading(): void {
-  const hint = document.querySelector<HTMLElement>("#map-loading-hint");
-  if (hint) hint.hidden = true;
   const loading = document.querySelector<HTMLElement>("#explorer-loading");
   if (!loading || loading.classList.contains("is-leaving")) return;
   loading.classList.add("is-leaving");

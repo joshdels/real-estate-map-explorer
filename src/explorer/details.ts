@@ -17,10 +17,8 @@ export class DetailsPanel {
     mobileWidth.addEventListener('change', sync); shortLandscape.addEventListener('change', sync);
   }
 
-  private readonly viewMapButton = qs<HTMLButtonElement>('#detail-view-map');
   private readonly shareButton = qs<HTMLButtonElement>('#detail-share');
   private readonly reportButton = qs<HTMLButtonElement>('#detail-report');
-  private readonly galleryButton = qs<HTMLButtonElement>('#property-gallery');
   private readonly minimapButton = qs<HTMLButtonElement>('#property-minimap');
   private readonly actionNote = qs<HTMLElement>('#detail-action-note');
 
@@ -35,20 +33,19 @@ export class DetailsPanel {
     const values: Record<string, string> = { '#property-title': property.title, '#property-address': property.address, '#property-area': property.area,
       '#property-price': new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 }).format(property.price),
       '#property-measurements': property.measurements || 'Not specified', '#property-status': property.status,
-      '#property-land-use': property.landUse || 'Open development land', '#property-terrain': property.terrain || 'Confirm with seller',
-      '#property-road-access': property.roadAccess || property.address, '#property-description': property.description || 'No description supplied.' };
+      '#property-description': property.description || 'No description supplied.' };
     Object.entries(values).forEach(([selector, value]) => { qs<HTMLElement>(selector).textContent = value; });
     qs<HTMLElement>('#collapsed-property-title').textContent = property.title;
     qs<HTMLElement>('#property-utilities').replaceChildren(...Object.entries(property.utilities || {}).map(([name, value]) => row(name, value)));
     const routes = property.routeLabels?.length ? property.routeLabels : ['No routes configured'];
     qs<HTMLElement>('#property-routes').replaceChildren(...routes.map((route) => { const item = document.createElement('li'); item.textContent = route; return item; }));
-    this.renderGallery(property, onMedia);
+    this.renderImages(property, onMedia);
+    this.renderPanorama(property, onMedia);
     qs<HTMLImageElement>('#property-minimap-image').src = staticTileUrl(property.coordinates, 16);
     qs<HTMLElement>('#property-media').replaceChildren(...mediaActions.map((item) => mediaButton(item, property, onRoute, onLayout, onMedia)));
     this.actionNote.hidden = true; this.actionNote.textContent = '';
     this.reportPanel.hidden = true;
     this.reportButton.setAttribute('aria-expanded', 'false');
-    this.viewMapButton.onclick = () => onViewMap();
     this.minimapButton.onclick = () => onViewMap();
     this.shareButton.onclick = () => this.shareProperty(property);
     this.reportButton.onclick = () => {
@@ -67,33 +64,43 @@ export class DetailsPanel {
     this.scroller.scrollTop = 0; this.panel.classList.add('is-open'); this.panel.setAttribute('aria-hidden', 'false'); this.closeButton.focus({ preventScroll: true });
   }
 
-  private renderGallery(property: Property, onMedia: (request: MediaRequest) => void): void {
+  private renderImages(property: Property, onMedia: (request: MediaRequest) => void): void {
     const images = property.media?.images?.filter(Boolean) ?? [];
-    const image = qs<HTMLImageElement>('#property-gallery-image');
-    const placeholder = qs<HTMLElement>('#property-gallery-placeholder');
-    const count = qs<HTMLElement>('#property-gallery-count');
-    if (images.length > 0) {
-      image.src = images[0];
-      image.hidden = false;
-      placeholder.hidden = true;
-      count.hidden = false;
-      count.textContent = images.length === 1 ? '1 photo' : `${images.length} photos`;
-      this.galleryButton.removeAttribute('aria-disabled');
-      this.galleryButton.onclick = () =>
-        onMedia({
+    const grid = qs<HTMLElement>('#property-images');
+    const empty = qs<HTMLElement>('#property-images-empty');
+    grid.replaceChildren(...images.map((url, index) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'property-image-thumb';
+      button.setAttribute('aria-label', `Open image ${index + 1} of ${images.length}`);
+      const image = document.createElement('img');
+      image.src = url;
+      image.alt = '';
+      image.loading = 'lazy';
+      button.append(image);
+      button.onclick = () => onMedia({
           title: `${property.title} — Photos`,
           type: 'gallery',
           urls: images,
           isExample: property.id.startsWith('property-'),
         });
-    } else {
-      image.hidden = true;
-      image.removeAttribute('src');
-      placeholder.hidden = false;
-      count.hidden = true;
-      this.galleryButton.setAttribute('aria-disabled', 'true');
-      this.galleryButton.onclick = () => this.note('No photos have been supplied for this listing yet.');
-    }
+      return button;
+    }));
+    empty.hidden = images.length > 0;
+  }
+
+  private renderPanorama(property: Property, onMedia: (request: MediaRequest) => void): void {
+    const list = qs<HTMLElement>('#property-panorama-list');
+    const empty = qs<HTMLElement>('#property-panorama-empty');
+    const url = property.media?.panoramaUrl;
+    list.replaceChildren();
+    empty.hidden = Boolean(url);
+    if (!url) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.append(phosphorIcon('globe'), document.createTextNode('Open 360° view'));
+    button.onclick = () => onMedia({ title: `${property.title} — 360° View`, type: 'panorama', url, isExample: property.id.startsWith('property-') });
+    list.append(button);
   }
 
   private shareProperty(property: Property): void {

@@ -6,7 +6,7 @@ export function datasetForMode(dataset: Dataset, production: boolean): Dataset {
   if (!production) return dataset;
   return {
     metadata: {
-      name: "Open Lot Plans",
+      name: "Smart Property Solutions",
       version: dataset.metadata.version,
       isSample: false,
       notice: "",

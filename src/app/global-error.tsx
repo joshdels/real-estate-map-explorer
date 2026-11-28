@@ -26,7 +26,7 @@ export default function GlobalError({
   return (
     <html lang="en-PH">
       <head>
-        <title>Something went wrong — Open Lot Plans</title>
+        <title>Something went wrong | Smart Property Solutions</title>
         <meta name="viewport" content="width=device-width, initial-scale=1" />
       </head>
       <body style={bodyStyle}>

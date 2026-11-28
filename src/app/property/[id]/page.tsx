@@ -68,7 +68,9 @@ export default async function PropertyPage({ params }: Params) {
       <SiteHeader />
       <main className="detail-page" id="top">
         <div className="detail-backbar">
-          <a className="detail-back" href="/explore">
+          {/* Full navigation is required because the map attaches once per page load. */}
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="detail-back" href="/">
             <i className="ph ph-arrow-left" aria-hidden="true" /> All lots
           </a>
         </div>

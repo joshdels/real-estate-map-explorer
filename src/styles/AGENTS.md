@@ -20,7 +20,7 @@ Adds to the root and `src/AGENTS.md`.
 ## Layout
 
 - Mobile-first. Page content sits in a `--content-width` column with a 20 px gutter. Full-width bands use `.page-section-tint`.
-- `/explore` view mode is driven by `body.show-map-view`: absent = listing grid, present = map left and list right.
+- Map visibility is driven by `body.show-map-view`. The public map uses `.map-only-shell` to hide the listing panel.
 - Only the explorer may lock scrolling, through `body:has(.app-shell)`. Never put `overflow: hidden` or a fixed height on bare `html` / `body`.
 - An element with `display` set in CSS ignores the `hidden` attribute. Add a `[hidden] { display: none; }` rule when you style a toggled element.
 

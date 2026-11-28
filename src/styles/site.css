@@ -75,7 +75,7 @@
   /* Keep the CTA text white even inside .page-shell, which otherwise tints links. */
   color: #fff;
 }
-/* The burger holds Find Lands and Trusted Providers at every width. */
+/* The menu holds the map and provider links at every width. */
 .nav-burger {
   display: inline-grid;
   width: 44px;
@@ -1807,4 +1807,241 @@ a.property-card-button { text-decoration: none; }
   margin: 20px 0 0;
   color: #b9bfec;
   font-size: 0.85rem;
+}
+/* Homepage: one unified section system for the map-first product. */
+.home-wrap {
+  max-width: var(--content-width);
+  margin: 0 auto;
+  padding-inline: 20px;
+}
+.home-section {
+  padding-block: clamp(40px, 7vw, 76px);
+}
+
+/* Hero */
+.home-hero {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(900px 420px at 85% -10%, rgb(90 78 145 / 18%), transparent 70%),
+    linear-gradient(100deg, rgb(8 17 38 / 90%) 0%, rgb(13 20 45 / 80%) 55%, rgb(23 20 48 / 74%) 100%),
+    url("/images/hero-open-lots.webp") center 48% / cover no-repeat;
+  color: #fff;
+}
+.home-hero-inner {
+  padding-block: clamp(56px, 9vw, 104px);
+}
+.home-eyebrow {
+  margin: 0 0 14px;
+  color: var(--color-neon);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.home-hero h1 {
+  max-width: 20ch;
+  margin: 0;
+  font-size: clamp(2.1rem, 5.6vw, 3.8rem);
+  line-height: 1.05;
+}
+.home-hero-lead {
+  max-width: 58ch;
+  margin: 18px 0 0;
+  color: #d9dcf7;
+  font-size: clamp(1rem, 1.5vw, 1.15rem);
+  line-height: 1.6;
+}
+.home-hero-inner > * {
+  animation: ui-rise-in 620ms both cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+.home-hero-inner > :nth-child(2) { animation-delay: 70ms; }
+.home-hero-inner > :nth-child(3) { animation-delay: 140ms; }
+.home-hero-inner > :nth-child(4) { animation-delay: 210ms; }
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 28px;
+}
+.home-actions .primary-action { gap: 8px; }
+.secondary-action-light {
+  border-color: rgb(255 255 255 / 40%);
+  background: transparent;
+  color: #fff;
+}
+.secondary-action-light:hover {
+  border-color: #fff;
+  background: rgb(255 255 255 / 10%);
+}
+
+/* Section heading */
+.home-head {
+  max-width: 62ch;
+  margin-bottom: 28px;
+}
+.home-head h2 {
+  margin: 0;
+  font-size: clamp(1.7rem, 3.4vw, 2.6rem);
+  line-height: 1.12;
+}
+.home-head p {
+  margin: 12px 0 0;
+  color: var(--color-ink-soft);
+  font-size: 1.02rem;
+  line-height: 1.55;
+}
+
+/* Card grid */
+.home-grid {
+  display: grid;
+  gap: 18px;
+}
+@media (min-width: 760px) {
+  .home-grid { grid-template-columns: repeat(3, 1fr); }
+}
+.home-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 26px 24px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.home-card-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-bottom: 6px;
+  border-radius: 12px;
+  background: var(--color-tint);
+  color: var(--color-brand);
+}
+.home-card-icon svg { width: 22px; height: 22px; }
+.home-card h3 { margin: 0; font-size: 1.1rem; }
+.home-card p { margin: 0; color: var(--color-ink-soft); line-height: 1.55; }
+
+/* Guide band */
+.home-guide {
+  background: var(--color-night);
+  color: #fff;
+}
+.home-guide-inner {
+  max-width: 760px;
+  margin-inline: auto;
+  text-align: center;
+}
+.home-guide-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-bottom: 20px;
+  border-radius: 16px;
+  background: rgb(255 255 255 / 10%);
+  color: var(--color-neon);
+}
+.home-guide-icon svg { width: 28px; height: 28px; }
+.home-guide h2 {
+  margin: 0;
+  font-size: clamp(1.8rem, 3.6vw, 2.8rem);
+  line-height: 1.12;
+}
+.home-guide p {
+  max-width: 56ch;
+  margin: 16px auto 0;
+  color: #cbd0f4;
+  font-size: 1.05rem;
+  line-height: 1.65;
+}
+.home-guide .home-actions { justify-content: center; }
+
+/* Numbered steps */
+.home-steps {
+  display: grid;
+  gap: 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+@media (min-width: 760px) {
+  .home-steps { grid-template-columns: repeat(3, 1fr); }
+}
+.home-step {
+  padding: 28px 24px 24px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.home-step-number {
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  background: var(--color-brand);
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+.home-step-icon {
+  display: block;
+  margin: 16px 0 10px;
+  color: var(--color-brand);
+}
+.home-step-icon svg { width: 26px; height: 26px; }
+.home-step h3 { margin: 0; font-size: 1.12rem; }
+.home-step p { margin: 8px 0 0; color: var(--color-ink-soft); line-height: 1.55; }
+
+/* Dual call to action */
+.home-cta {
+  display: grid;
+  gap: 18px;
+}
+@media (min-width: 760px) {
+  .home-cta { grid-template-columns: repeat(2, 1fr); }
+}
+.home-cta-card {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  justify-content: space-between;
+  padding: 32px 28px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+.home-cta-card h3 { margin: 0; font-size: 1.5rem; }
+.home-cta-card p { margin: 10px 0 0; color: var(--color-ink-soft); line-height: 1.55; }
+.home-cta-card .primary-action { align-self: flex-start; }
+.home-cta-card-dark {
+  border-color: transparent;
+  background: var(--color-night);
+  color: #fff;
+}
+.home-cta-card-dark p { color: #cbd0f4; }
+
+/* Shared motion */
+.home-card,
+.home-step,
+.home-cta-card {
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
+}
+.home-card:hover,
+.home-step:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-brand);
+}
+@media (prefers-reduced-motion: reduce) {
+  .home-hero-inner > * { animation: none; }
+  .home-card:hover,
+  .home-step:hover { transform: none; }
+}
+@media (max-width: 640px) {
+  .home-cta-card .primary-action { align-self: stretch; }
+  .home-actions .primary-action,
+  .home-actions .secondary-action { justify-content: center; }
 }

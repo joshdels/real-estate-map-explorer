@@ -15,7 +15,7 @@ export function AreaSearch() {
   const cities = province ? (index?.cities.filter((item) => item.province === province) ?? []) : [];
 
   return (
-    <form className="area-search" action="/explore" method="get" aria-label="Search lot plans by area">
+    <form className="area-search" action="/" method="get" aria-label="Search lot plans by area">
       <label>
         <span>Region</span>
         <select

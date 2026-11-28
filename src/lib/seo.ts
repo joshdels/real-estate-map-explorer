@@ -79,7 +79,7 @@ export function websiteLd(): JsonLd {
       "@type": "SearchAction",
       target: {
         "@type": "EntryPoint",
-        urlTemplate: absoluteUrl("/explore?query={search_term_string}"),
+        urlTemplate: absoluteUrl("/?q={search_term_string}"),
       },
       "query-input": "required name=search_term_string",
     },
@@ -245,7 +245,7 @@ export function listingGraph(
   graph.push(
     breadcrumbLd([
       ["Home", "/"],
-      ["Explore lots", "/explore"],
+      ["Map", "/"],
       [property.title, `/property/${property.id}`],
     ]),
   );

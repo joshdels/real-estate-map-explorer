@@ -4,13 +4,13 @@ Shared instructions for every coding agent (Claude Code, Codex/GPT, and others).
 
 ## Mission
 
-**Open Lot Plans** is an open-data land marketplace for the Philippines. It showcases lot plans and open areas for development that are offered for sale on a satellite map tied to official PSA / NAMRIA boundaries, so buyers can compare land clearly and sellers (owners, brokers, developers) can reach them faster. It does not market houses, condominiums, finished units, or rentals.
+**Smart Property Solutions** is an open-data land marketplace for the Philippines. It showcases lot plans and open areas for development that are offered for sale on a satellite map tied to official PSA / NAMRIA boundaries, so buyers can compare land clearly and sellers (owners, brokers, developers) can reach them faster. It does not market houses, condominiums, finished units, or rentals.
 
 Three audiences, each with a clear path:
 
 | Audience | Goal | Surface |
 | --- | --- | --- |
-| Land buyers | Find a lot or open development area in a known place and understand the available information | `/`, `/explore`, `/property/[id]`, `/providers` |
+| Land buyers | Find a lot or open development area in a known place and understand the available information | `/`, `/homepage`, `/property/[id]`, `/providers` |
 | Clients (sellers) | List, group, highlight, and sell their lot plans and development land | `/dashboard`, `/list-property` |
 | Staff (admin, employee) | Keep listings accurate: review, flags, assisted listings | `/staff` |
 

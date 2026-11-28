@@ -4,26 +4,36 @@ import { useEffect } from "react";
 import { brand } from "@/lib/brand";
 import { isProductionMode } from "@/lib/runtime-mode";
 
-export function MapExplorer({ workspaceMode = false }: { workspaceMode?: boolean }) {
+export function MapExplorer({ workspaceMode = false, mapOnly = false }: { workspaceMode?: boolean; mapOnly?: boolean }) {
   useEffect(() => {
     void import("@/explorer/main").then(({ initializeApp }) => initializeApp());
   }, []);
 
   return (
     <>
-  <main className={`app-shell${workspaceMode ? " listing-workspace-shell" : ""}`} aria-label={workspaceMode ? `${brand.name} lot listing workspace` : `${brand.name} map explorer`}>
+  <main className={`app-shell${workspaceMode ? " listing-workspace-shell" : ""}${mapOnly ? " map-only-shell" : ""}`} aria-label={workspaceMode ? `${brand.name} lot listing workspace` : `${brand.name} map`}>
     <div id="explorer-loading" className="explorer-loading" role="status" aria-live="polite" aria-label="Loading the map and lot listings" />
-    <span id="map-loading-hint" className="map-loading-hint" role="status" aria-hidden="false">Loading the map…</span>
     <header className="site-header">
       {/* Plain anchors on purpose: src/main.ts attaches once per page load, so
           leaving and re-entering the explorer must be a full navigation. */}
       {/* eslint-disable @next/next/no-html-link-for-pages */}
-      <a className="brand" href="/" aria-label={`${brand.name} home`}>
-        <span className="brand-mark" aria-hidden="true">{brand.shortName}</span>
+      <a className="brand" href="/" aria-label={`${brand.name} map`}>
+        <span className="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="26" height="26" fill="none" role="presentation">
+            <line x1="13" y1="20" x2="51" y2="20" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+            <ellipse cx="13" cy="20" rx="7" ry="2.7" stroke="currentColor" strokeWidth="2.4" />
+            <ellipse cx="51" cy="20" rx="7" ry="2.7" stroke="currentColor" strokeWidth="2.4" />
+            <rect x="26" y="16.5" width="12" height="9.5" rx="3.2" stroke="currentColor" strokeWidth="2.6" />
+            <circle cx="32" cy="27.5" r="1.9" fill="currentColor" />
+            <path d="M16 52 L25 39 L50 43 L43 55 Z" stroke="currentColor" strokeWidth="2.8" strokeLinejoin="round" />
+            <circle cx="25" cy="39" r="2.2" fill="currentColor" />
+          </svg>
+        </span>
         <span><strong>{brand.name}</strong><small>{brand.tagline}</small></span>
       </a>
       <nav className="site-nav" aria-label="Primary navigation">
-        <a className="site-nav-link" href="/providers">Trusted Providers</a>
+        <a className="site-nav-link map-nav-secondary" href="/homepage">Home</a>
+        <a className="site-nav-link map-nav-secondary" href="/providers">Providers</a>
         <div className="view-switch" role="group" aria-label="Choose how to browse lots">
           <button id="view-map-button" type="button" className="is-active" aria-pressed="true">
             <i className="ph ph-map-pin" aria-hidden="true" /> Map
@@ -32,10 +42,15 @@ export function MapExplorer({ workspaceMode = false }: { workspaceMode?: boolean
             <i className="ph ph-list" aria-hidden="true" /> List
           </button>
         </div>
+        <a className="site-nav-link map-nav-login" href="/login">Login</a>
         <a className="nav-cta" href="/become-a-provider">Become a Provider</a>
         {/* eslint-enable @next/next/no-html-link-for-pages */}
       </nav>
     </header>
+    <div className="map-area-filter" aria-label="Filter map by location">
+      <label><span className="sr-only">Province</span><select id="map-filter-province" defaultValue=""><option value="">All provinces</option></select></label>
+      <label><span className="sr-only">City or municipality</span><select id="map-filter-city" defaultValue="" disabled><option value="">All cities</option></select></label>
+    </div>
     <aside id="property-search" className="listing-panel" aria-label="Lot plan listings">
       <section className="listing-search" aria-labelledby="listing-heading">
         <div className="listing-heading-row">
@@ -189,44 +204,23 @@ export function MapExplorer({ workspaceMode = false }: { workspaceMode?: boolean
       <p id="collapsed-property-title" className="collapsed-property-title" aria-hidden="true"></p>
       <button id="close-details" className="close-button" type="button" aria-label="Close lot details"><i className="ph ph-x" aria-hidden="true" /></button>
       <div id="property-details-content" className="details-scroll" role="region" aria-label="Lot details" tabIndex={0}>
-        <p className="panel-kicker">Available land</p>
         <h1 id="property-title">Lot details</h1>
         <p id="property-address" className="property-address"></p>
         <dl className="property-facts">
           <div><dt>Area</dt><dd id="property-area"></dd></div><div><dt>Price</dt><dd id="property-price"></dd></div>
           <div><dt>Measurements</dt><dd id="property-measurements"></dd></div><div><dt>Status</dt><dd><span id="property-status" className="status-pill"></span></dd></div>
-          <div><dt>Land use</dt><dd id="property-land-use"></dd></div><div><dt>Terrain</dt><dd id="property-terrain"></dd></div>
-          <div><dt>Road access</dt><dd id="property-road-access"></dd></div>
         </dl>
+        <div id="property-media" className="feature-grid" aria-label="Lot tools"></div>
         <div className="detail-actions">
-          <button id="detail-view-map" className="detail-action detail-action-map" type="button">
-            <i className="ph ph-map-pin" aria-hidden="true" /> View on map
-          </button>
           <button id="detail-share" className="detail-action detail-action-share" type="button">
-            <i className="ph ph-share-network" aria-hidden="true" /> Share
+            <i className="ph ph-share-network" aria-hidden="true" /> Share this lot
           </button>
-          <button id="detail-report" className="detail-action detail-action-report" type="button">
-            <i className="ph ph-flag" aria-hidden="true" /> Report
-          </button>
-        </div>
-        <div id="detail-report-panel" className="detail-report-panel" role="group" aria-label="Report this listing" hidden>
-          <p>Why are you reporting this listing? An admin will review it.</p>
-          <div className="detail-report-reasons">
-            <button type="button" data-report-reason="Sexual or explicit content">Sexual / explicit</button>
-            <button type="button" data-report-reason="Scam or fraudulent listing">Scam / fraud</button>
-            <button type="button" data-report-reason="Inappropriate or offensive">Inappropriate</button>
-            <button type="button" data-report-reason="Other">Other</button>
-          </div>
         </div>
         <p id="detail-action-note" className="detail-action-note" role="status" aria-live="polite" hidden></p>
-        <button id="property-gallery" className="property-gallery" type="button" aria-label="View lot photos">
-          <img id="property-gallery-image" alt="" loading="lazy" />
-          <span id="property-gallery-placeholder" className="property-gallery-placeholder" aria-hidden="true">No photos yet</span>
-          <span id="property-gallery-count" className="property-gallery-count"></span>
-        </button>
-        <div id="property-media" className="feature-grid" aria-label="Lot media and navigation"></div>
-        <section className="detail-section"><h2>Land details</h2><p id="property-description"></p></section>
+        <section className="detail-section"><h2>Description</h2><p id="property-description"></p></section>
         <section className="detail-section"><h2><i className="ph ph-lightning" aria-hidden="true" /> Utilities available</h2><dl id="property-utilities" className="detail-list"></dl></section>
+        <section className="detail-section"><h2><i className="ph ph-images" aria-hidden="true" /> Images</h2><div id="property-images" className="property-image-grid"></div><p id="property-images-empty" className="detail-empty" hidden>No images yet.</p></section>
+        <section className="detail-section"><h2><i className="ph ph-globe" aria-hidden="true" /> 360° Views</h2><div id="property-panorama-list" className="panorama-list"></div><p id="property-panorama-empty" className="detail-empty" hidden>No 360° views yet.</p></section>
         <section className="detail-section"><h2><i className="ph ph-path" aria-hidden="true" /> Nearby routes</h2><ul id="property-routes" className="route-list"></ul></section>
         <section className="detail-section">
           <h2><i className="ph ph-map-pin" aria-hidden="true" /> Location</h2>
@@ -236,6 +230,18 @@ export function MapExplorer({ workspaceMode = false }: { workspaceMode?: boolean
             <span className="property-minimap-caption">Approximate location — tap to open the full map.</span>
           </button>
         </section>
+        <button id="detail-report" className="detail-action detail-action-report detail-report-action" type="button">
+          <i className="ph ph-flag" aria-hidden="true" /> Report this listing
+        </button>
+        <div id="detail-report-panel" className="detail-report-panel" role="group" aria-label="Report this listing" hidden>
+          <p>Why are you reporting this listing? An admin will review it.</p>
+          <div className="detail-report-reasons">
+            <button type="button" data-report-reason="Sexual or explicit content">Sexual / explicit</button>
+            <button type="button" data-report-reason="Scam or fraudulent listing">Scam / fraud</button>
+            <button type="button" data-report-reason="Inappropriate or offensive">Inappropriate</button>
+            <button type="button" data-report-reason="Other">Other</button>
+          </div>
+        </div>
         {!isProductionMode ? <p className="data-note">Property information shown here is sample content and must be independently verified.</p> : null}
       </div>
     </aside>

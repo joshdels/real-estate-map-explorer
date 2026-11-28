@@ -7,6 +7,7 @@ import type {
 } from "maplibre-gl";
 import type { Feature, FeatureCollection } from "geojson";
 import { config } from "@/explorer/config";
+import { BasemapControl, TerrainControl } from "@/explorer/map-basemap";
 import { phosphorIcon } from "@/explorer/dom";
 import { formatCompactPrice, formatCompactPriceRange, formatPrice } from "@/lib/listings";
 import type { ListingBounds } from "@/lib/listings";
@@ -46,6 +47,7 @@ export class MapController {
   private measurementPropertyId?: string;
   private loaded = false;
   private areaFeature?: Feature;
+  private propertySelectHandler?: (property: Property) => void;
 
   constructor() {
     this.map = new maplibregl.Map({
@@ -55,13 +57,17 @@ export class MapController {
       zoom: config.zoom,
       minZoom: 3,
       maxZoom: config.maxZoom,
+      maxPitch: 75,
       attributionControl: false,
       fadeDuration: 0,
     });
     this.map.addControl(
-      new maplibregl.NavigationControl({ showCompass: false }),
+      new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }),
       "top-right",
     );
+    // Base imagery switcher and 3D terrain toggle, grouped at the bottom right.
+    this.map.addControl(new BasemapControl(), "bottom-right");
+    this.map.addControl(new TerrainControl(), "bottom-right");
     this.readyPromise = new Promise((resolve) => {
       let settled = false;
       const finish = () => {
@@ -119,6 +125,10 @@ export class MapController {
     this.map.on("moveend", handler);
   }
 
+  onPropertySelect(handler: (property: Property) => void): void {
+    this.propertySelectHandler = handler;
+  }
+
   viewportBounds(): ListingBounds {
     const bounds = this.map.getBounds();
     return {
@@ -168,6 +178,12 @@ export class MapController {
           popup.setLngLat(toLngLat(property.coordinates)).addTo(this.map);
         }
       };
+      const showDetails = () => {
+        cancelClose();
+        popup.remove();
+        if (this.activePopup === popup) this.activePopup = undefined;
+        this.propertySelectHandler?.(property);
+      };
       element.addEventListener("pointerenter", showPreview);
       element.addEventListener("pointerleave", closePreview);
       element.addEventListener("focus", showPreview);
@@ -177,17 +193,20 @@ export class MapController {
         if (this.mapClickHandler) {
           return;
         }
-        showPreview();
+        showDetails();
       });
       element.addEventListener("keypress", (event) => {
         if (event.key === "Enter" || event.key === " ") {
           event.preventDefault();
           event.stopImmediatePropagation();
-          showPreview();
+          showDetails();
         }
       });
       content.addEventListener("pointerenter", cancelClose);
       content.addEventListener("pointerleave", closePreview);
+      content.querySelector<HTMLButtonElement>(".lot-popup-link")?.addEventListener("click", () => {
+        showDetails();
+      });
       // Built but not added here: updateClusters() adds each pin only when it is
       // not swallowed by a cluster at the current zoom.
       const marker = new maplibregl.Marker({ element, anchor: "center" })
@@ -492,7 +511,7 @@ export class MapController {
       return false;
     }
     this.hideMeasurements();
-    this.showPerimeter(property.polygon);
+    this.showLotLayout(property.polygon);
     this.measurementPropertyId = property.id;
     return true;
   }
@@ -621,31 +640,34 @@ export class MapController {
     this.peekedId = undefined;
   }
 
-  private showPerimeter(points: Coordinate[]): void {
+  private showLotLayout(points: Coordinate[]): void {
     if (points.length < 3 || !this.selectedProperty) return;
-    let total = 0;
     points.forEach((point, index) => {
       const next = points[(index + 1) % points.length];
       const distance = geodesicDistance(point, next);
-      total += distance;
       const midpoint: Coordinate = [
         (point[0] + next[0]) / 2,
         (point[1] + next[1]) / 2,
       ];
+      const angle = readableEdgeAngle(point, next);
       this.measurementMarkers.push(
         labelMarker(
           midpoint,
           formatDistance(distance),
           "measurement-edge",
           this.map,
+          angle,
         ),
+      );
+      this.measurementMarkers.push(
+        labelMarker(point, String(index + 1), "measurement-vertex", this.map),
       );
     });
     this.measurementMarkers.push(
       labelMarker(
-        boundsCenter(points),
-        `Perimeter ${formatDistance(total)}`,
-        "measurement-total",
+        orientationPoint(points),
+        "N ↑",
+        "measurement-orientation",
         this.map,
       ),
     );
@@ -665,6 +687,7 @@ function satelliteStyle(): StyleSpecification {
   return {
     version: 8,
     sources: {
+      // ArcGIS (Esri) imagery with a transparent road reference overlay.
       satellite: {
         type: "raster",
         tiles: [config.tileUrl],
@@ -678,9 +701,35 @@ function satelliteStyle(): StyleSpecification {
         tileSize: 256,
         attribution: config.attribution,
       },
+      "google-hybrid": {
+        type: "raster",
+        tiles: ["https://mt0.google.com/vt/lyrs=y&hl=en&x={x}&y={y}&z={z}"],
+        tileSize: 256,
+        attribution: "Imagery &copy; Google",
+      },
+      osm: {
+        type: "raster",
+        tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
+        tileSize: 256,
+        attribution: "&copy; OpenStreetMap contributors",
+      },
+      // Shared elevation data for the 3D terrain toggle.
+      terrainSource: {
+        type: "raster-dem",
+        tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"],
+        encoding: "terrarium",
+        tileSize: 256,
+        maxzoom: 15,
+        attribution: "Elevation &copy; Mapzen, Tilezen",
+      },
     },
     layers: [
+      // Basemaps: one visible at a time, toggled by BasemapControl. Keep these
+      // first so the overlay layers (area, selection, routes) stay on top.
       { id: "satellite", type: "raster", source: "satellite" },
+      { id: "google-hybrid", type: "raster", source: "google-hybrid", layout: { visibility: "none" } },
+      { id: "osm", type: "raster", source: "osm", layout: { visibility: "none" } },
+      // The Esri road labels sit on top of the imagery and only show with it.
       { id: "roads", type: "raster", source: "roads", paint: { "raster-fade-duration": 0 } },
     ],
   };
@@ -782,10 +831,10 @@ function lotPopup(property: Property): HTMLElement {
   const facts = document.createElement("p");
   facts.className = "lot-popup-facts";
   facts.textContent = property.area;
-  const link = document.createElement("a");
+  const link = document.createElement("button");
+  link.type = "button";
   link.className = "lot-popup-link";
-  link.href = `/property/${encodeURIComponent(property.id)}`;
-  link.append(document.createTextNode("View lot"), phosphorIcon("arrow-right"));
+  link.append(document.createTextNode("View details"), phosphorIcon("arrow-right"));
   body.append(price, title, address, facts, link);
   card.append(body);
   return card;
@@ -809,11 +858,13 @@ function labelMarker(
   label: string,
   variant: string,
   map: maplibregl.Map,
+  rotation = 0,
 ): maplibregl.Marker {
   const element = document.createElement("div");
   element.className = `measurement-label ${variant}`;
   const span = document.createElement("span");
   span.textContent = label;
+  if (rotation) span.style.transform = `rotate(${rotation}deg)`;
   element.append(span);
   return new maplibregl.Marker({ element, anchor: "center" })
     .setLngLat(toLngLat(point))
@@ -830,13 +881,21 @@ function coordinateBounds(points: Coordinate[]): LngLatBoundsLike {
   return bounds;
 }
 
-function boundsCenter(points: Coordinate[]): Coordinate {
+function orientationPoint(points: Coordinate[]): Coordinate {
   const latitudes = points.map(([latitude]) => latitude);
   const longitudes = points.map(([, longitude]) => longitude);
+  const latitudeSpan = Math.max(...latitudes) - Math.min(...latitudes);
   return [
-    (Math.min(...latitudes) + Math.max(...latitudes)) / 2,
-    (Math.min(...longitudes) + Math.max(...longitudes)) / 2,
+    Math.max(...latitudes) + Math.max(latitudeSpan * 0.12, 0.00002),
+    Math.min(...longitudes),
   ];
+}
+
+function readableEdgeAngle(a: Coordinate, b: Coordinate): number {
+  let angle = (-Math.atan2(b[0] - a[0], b[1] - a[1]) * 180) / Math.PI;
+  if (angle > 90) angle -= 180;
+  if (angle < -90) angle += 180;
+  return angle;
 }
 
 function geodesicDistance(a: Coordinate, b: Coordinate): number {

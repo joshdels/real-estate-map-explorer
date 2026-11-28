@@ -1,6 +1,6 @@
-# Open Lot Plans
+# Smart Property Solutions
 
-A Next.js App Router + TypeScript application for an open-data Philippine land marketplace: lot plans and open areas for development offered for sale on a satellite map and searchable by official PSA / NAMRIA region, province, and city. Sellers (owners, brokers, developers) manage and group their lot listings, buyers rate sellers, and staff review listings and handle reports.
+A Next.js App Router + TypeScript application for Philippine land shown on a satellite map. Sellers manage their land, buyers open map markers to see details, and staff review listings and reports.
 
 > Bundled listings, providers, reviews, boundaries, prices, routes, availability, contact details, and media are fictional and unverified. Boundary dimensions are geodesic estimates, not surveys. Administrative outlines are simplified and are not legal boundaries. The role system is a local demo, not authentication.
 
@@ -8,8 +8,9 @@ A Next.js App Router + TypeScript application for an open-data Philippine land m
 
 | Route | Who it is for | What it does |
 | --- | --- | --- |
-| `/` | Everyone | Brand and positioning, area search, a static region map for finding land, suggested listings, and top providers |
-| `/explore` | Buyers | Satellite map by default, with a switch to the lot-plan index. Marker clicks open a compact preview without moving the map, and the side results follow the visible map area. Filter by region, province, city, price, status, and keyword. Sort by recommended, newest, or price. Each card has **Share** and **Report** |
+| `/` | Buyers | Full satellite map with Province and City or Municipality filters from the GeoJSON boundary index. Each choice draws the available simplified boundary. Lot Layout shows numbered corners, edge lengths, and north orientation |
+| `/homepage` | Everyone | Short overview of how developers present sites, buyers review them, and engineers can help prepare site information with Smart Property Solutions |
+| `/explore` | Buyers | Backward-compatible route to the same map |
 | `/list-property` | Clients and staff | Focused split workspace with the map and approximate lot-boundary drawing on the left and the validated land listing form on the right |
 | `/become-a-provider` | Owners, brokers, and developers | Positions the provider as the expert and links to profile setup and listing creation |
 | `/property/[id]` | Buyers | Lot-plan imagery, lot size, intended land use, terrain, road access, seller and rating, official area, media, mini map, share and report. Opening a lot shows immediate loading progress |
@@ -110,7 +111,7 @@ tests/                        # Vitest suites
 .claude/skills/               # Shared agent workflows
 ```
 
-`@/` resolves to `src/`. `PropertyStore` is the only data mutation boundary: React components reach it through `useDataset()`, the explorer through `src/explorer/main.ts`. The map explorer stays imperative behind one client component because MapLibre needs browser APIs; it attaches once per page load, so links into and out of `/explore` are full navigations.
+`@/` resolves to `src/`. `PropertyStore` is the only data mutation boundary: React components reach it through `useDataset()`, the explorer through `src/explorer/main.ts`. The map explorer stays imperative behind one client component because MapLibre needs browser APIs; it attaches once per page load, so links into and out of the map are full navigations.
 
 MapLibre 6 loads `public/maplibre-gl-worker.mjs` from the same origin because Next.js does not reliably emit MapLibre's module worker URL. The file is the unmodified worker distributed with the pinned `maplibre-gl` dependency; refresh it from `node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs` whenever MapLibre is upgraded.
 

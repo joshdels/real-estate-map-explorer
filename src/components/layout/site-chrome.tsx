@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
 import { List, X } from "@phosphor-icons/react";
 import { brand } from "@/lib/brand";
+import { BrandMark } from "@/components/layout/brand-mark";
 import { clearSession } from "@/lib/session";
 import { useSession } from "@/hooks/use-session";
 import { isProductionMode } from "@/lib/runtime-mode";
@@ -44,13 +45,16 @@ export function SiteHeader({ current }: { current?: "home" | "providers" | "dash
   return (
     <header className="page-header">
       <div className="page-header-inner">
-        <Link className="brand" href="/" aria-label={`${brand.name} home`}>
-          <span className="brand-mark" aria-hidden="true">{brand.shortName}</span>
+        {/* The logo opens the map at /, which is the explorer. It must be a
+            plain anchor: the explorer attaches on a full page navigation. */}
+        {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+        <a className="brand" href="/" aria-label={`${brand.name} map`}>
+          <BrandMark />
           <span>
             <strong>{brand.name}</strong>
             <small>{brand.tagline}</small>
           </span>
-        </Link>
+        </a>
         <nav className="page-nav" aria-label="Primary navigation" ref={navRef}>
           {home ? (
             <Link className="nav-button nav-button-solid" href={home}>My workspace</Link>
@@ -71,9 +75,10 @@ export function SiteHeader({ current }: { current?: "home" | "providers" | "dash
             {open ? <X aria-hidden="true" /> : <List aria-hidden="true" />}
           </button>
           <div className="nav-dropdown" id={menuId} hidden={!open}>
-            <Link className="nav-dropdown-link" href="/" aria-current={current === "home" ? "page" : undefined} onClick={() => setOpen(false)}>Home</Link>
-            <a className="nav-dropdown-link" href="/explore" onClick={() => setOpen(false)}>Find Lands</a>
-            <Link className="nav-dropdown-link" href="/providers" aria-current={current === "providers" ? "page" : undefined} onClick={() => setOpen(false)}>Trusted Providers</Link>
+            <Link className="nav-dropdown-link" href="/homepage" aria-current={current === "home" ? "page" : undefined} onClick={() => setOpen(false)}>Home</Link>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a className="nav-dropdown-link" href="/" onClick={() => setOpen(false)}>Map</a>
+            <Link className="nav-dropdown-link" href="/providers" aria-current={current === "providers" ? "page" : undefined} onClick={() => setOpen(false)}>Providers</Link>
             {home ? (
               <>
                 <Link className="nav-dropdown-link" href={home} onClick={() => setOpen(false)}>My workspace</Link>
@@ -96,7 +101,7 @@ export function SiteFooter() {
         <div className="site-footer-main">
           <section className="site-footer-about" aria-labelledby="footer-brand-name">
             <div className="site-footer-brand">
-              <span className="brand-mark" aria-hidden="true">{brand.shortName}</span>
+              <BrandMark />
               <div>
                 <strong id="footer-brand-name">{brand.name}</strong>
                 <small>{brand.tagline}</small>
@@ -107,9 +112,10 @@ export function SiteFooter() {
 
           <nav className="site-footer-group" aria-labelledby="footer-explore-title">
             <h2 id="footer-explore-title">Explore</h2>
-            <Link href="/">Home</Link>
-            <a href="/explore">Find Lands</a>
-            <Link href="/providers">Trusted Providers</Link>
+            <Link href="/homepage">Home</Link>
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/">Map</a>
+            <Link href="/providers">Providers</Link>
             <Link href="/become-a-provider">Become a Provider</Link>
           </nav>
 

@@ -41,7 +41,8 @@ export function PropertyView({ id }: { id: string }) {
         {property || ready ? (
           <p className="section-lead">
             This listing does not exist, was removed, or is suspended while staff review it.{" "}
-            <a href="/explore">Browse all listings</a>.
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/">Back to the map</a>.
           </p>
         ) : null}
       </section>
@@ -53,7 +54,7 @@ export function PropertyView({ id }: { id: string }) {
     : isProductionMode
       ? []
       : ["/images/sample-aerial-lot-plan.webp"];
-  const mapHref = `/explore?property=${encodeURIComponent(property.id)}`;
+  const mapHref = `/?property=${encodeURIComponent(property.id)}`;
   const utilities = Object.entries(property.utilities ?? {});
   const provider = data.providers.find((item) => item.id === property.providerId);
   const rating = provider ? providerRatings(data.reviews).get(provider.id) : undefined;

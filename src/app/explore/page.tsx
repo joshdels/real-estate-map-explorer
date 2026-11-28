@@ -3,15 +3,15 @@ import { MapExplorer } from "@/components/explorer/map-explorer";
 import { brand } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: `Explore the map — ${brand.name}`,
+  title: `Map | ${brand.name}`,
   description:
     "Search Philippine land listings by region, province, city, and map location.",
-  alternates: { canonical: "/explore" },
+  alternates: { canonical: "/" },
   openGraph: {
     title: `Explore the map — ${brand.name}`,
     description:
       "Search land for sale across the Philippines by region, province, city, and map location.",
-    url: "/explore",
+    url: "/",
     type: "website",
     siteName: brand.name,
   },
@@ -29,7 +29,7 @@ export default function ExplorePage() {
             "try{if(new URLSearchParams(location.search).get('view')!=='list')document.body.classList.add('show-map-view')}catch(e){}",
         }}
       />
-      <MapExplorer />
+      <MapExplorer mapOnly />
     </>
   );
 }

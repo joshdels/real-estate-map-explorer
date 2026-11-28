@@ -39,7 +39,8 @@ export function ErrorScene({
             <House aria-hidden="true" />
             Back to homepage
           </Link>
-          <a className="error-button error-button-ghost" href="/explore">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="error-button error-button-ghost" href="/">
             <MagnifyingGlass aria-hidden="true" />
             Explore lots
           </a>

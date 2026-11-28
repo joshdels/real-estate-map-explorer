@@ -73,6 +73,14 @@ body:has(.app-shell) {
 .mobile-view-switcher {
   display: none;
 }
+.map-only-shell .listing-panel,
+.map-only-shell .view-switch,
+.map-only-shell .mobile-view-switcher {
+  display: none;
+}
+.map-only-shell .map {
+  right: 0;
+}
 @media (min-width: 901px) {
   body:not(.show-map-view) .map,
   body:not(.show-map-view) .map-actions,
@@ -188,6 +196,19 @@ body:has(.app-shell) {
 .details-panel.is-open {
   transform: translateX(0);
 }
+.map-only-shell .details-panel {
+  top: 88px;
+  right: auto;
+  bottom: 16px;
+  left: 16px;
+  height: auto;
+  border-radius: 18px;
+  transform: translateX(calc(-100% - 32px));
+  transition: transform 0.5s cubic-bezier(0.2, 0.75, 0.2, 1);
+}
+.map-only-shell .details-panel.is-open {
+  transform: translateX(0);
+}
 .admin-panel {
   position: fixed;
   z-index: 850;
@@ -205,6 +226,7 @@ body:has(.app-shell) {
 /* Dedicated listing route: drawing canvas on the left, focused form on the right. */
 .listing-workspace-shell .listing-panel,
 .listing-workspace-shell .mobile-view-switcher,
+.listing-workspace-shell .map-area-filter,
 .listing-workspace-shell .agent-card,
 .listing-workspace-shell .view-switch,
 .listing-workspace-shell .site-nav > .nav-cta {
@@ -244,11 +266,6 @@ body:has(.app-shell) {
     right: 0;
     left: 0;
   }
-  /* The map is full width on mobile, so the loading pill centers on the viewport. */
-  .map-loading-hint {
-    top: calc(50% + 32px);
-    left: 50%;
-  }
   body.show-map-view .listing-panel {
     transform: translateX(-104%);
     visibility: hidden;
@@ -267,6 +284,9 @@ body:has(.app-shell) {
     border-radius: 999px;
     background: #fff;
     box-shadow: 0 10px 32px #10261e38;
+  }
+  .map-only-shell .mobile-view-switcher {
+    display: none;
   }
   .map-actions {
     top: calc(64px + 62px + max(12px, env(safe-area-inset-top)));
@@ -314,6 +334,18 @@ body:has(.app-shell) {
     height: min(66.667dvh, 720px);
     transform: translateY(104%);
     border-radius: 22px 22px 0 0;
+  }
+  .map-only-shell .details-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: min(66.667dvh, 720px);
+    border-radius: 22px 22px 0 0;
+    transform: translateY(104%);
+  }
+  .map-only-shell .details-panel.is-open {
+    transform: translateY(0);
   }
   .details-panel.is-open {
     transform: translateY(0);

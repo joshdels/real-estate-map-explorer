@@ -66,7 +66,8 @@ export function ClientDashboard() {
             <li><span>2</span><div><strong>Manage your land</strong><small>Update listings, groups, and highlights.</small></div></li>
             <li><span>3</span><div><strong>Review your public page</strong><small>See what buyers can discover.</small></div></li>
           </ol>
-          <a className="provider-sidebar-link" href="/explore"><MapPinLine aria-hidden="true" /> Explore listed land</a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a className="provider-sidebar-link" href="/"><MapPinLine aria-hidden="true" /> Open the map</a>
         </aside>
 
         <div className="provider-portal-main">

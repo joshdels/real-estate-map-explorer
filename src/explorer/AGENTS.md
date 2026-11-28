@@ -1,6 +1,6 @@
 # AGENTS.md — `src/explorer/` (map explorer modules)
 
-Imperative browser modules behind `/explore`. Adds to the root and `src/AGENTS.md`. They attach to the markup in `src/components/explorer/map-explorer.tsx`.
+Imperative browser modules behind `/` and `/explore`. Adds to the root and `src/AGENTS.md`. They attach to the markup in `src/components/explorer/map-explorer.tsx`.
 
 - `main.ts` — composition and the listing portal (filters, cards, share, report, URL parameters). Keep feature logic out of it.
 - `map-controller.ts` — the only owner of the MapLibre instance: markers, selection, routes, measurements, draft boundary, and the administrative-area outline (`showArea`).
@@ -13,7 +13,7 @@ Imperative browser modules behind `/explore`. Adds to the root and `src/AGENTS.m
 - Marker clicks open a preview without moving the camera. `focus()` frames and highlights only for programmatic selection such as a deep link.
 - The map is hidden in list view. Queue framing with the portal's `frame()` helper instead of calling `fitBounds` on a hidden map.
 - Accepted URL parameters: `q`, `region`, `province`, `city`, `purpose`, `type`, `sort`, `view=map`, `view=list`, `property=<id>`, `workspace`. The map is the default view.
-- `initializeApp()` runs once per page load. Navigation into and out of `/explore` must be a full page load.
+- `initializeApp()` runs once per page load. Navigation into and out of the map must be a full page load.
 - MapLibre needs the same-origin worker: `maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs")`. Refresh `public/maplibre-gl-worker.mjs` when upgrading `maplibre-gl`.
 - Build DOM with `createElement` and `textContent`. Never assign user or dataset text to `innerHTML`.
 - New listings get `adminArea` from `boundaries.locate()`; save the listing even when the lookup fails.
