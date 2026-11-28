@@ -18,7 +18,7 @@ Interactive backend documentation is available while Django is running:
 | Method | Path | Authentication | Frontend use |
 | --- | --- | --- | --- |
 | `GET` | `/api/v1/dataset` | Public | Load listings, providers, groups, reviews, and settings |
-| `PUT` | `/api/v1/dataset` | Administrator or employee | Replace the temporary whole-dataset document |
+| `PUT` | `/api/v1/dataset` | Authenticated role | Staff replace the document; clients change only their assigned provider records |
 | `POST` | `/api/v1/auth/login/` | Email and password | Create access and refresh cookies |
 | `GET` | `/api/v1/auth/user/` | Access cookie | Read the signed-in user and role |
 | `POST` | `/api/v1/auth/logout/` | Access cookie | End the browser session |
@@ -67,6 +67,10 @@ Content-Type: application/json
 
 The browser must use `credentials: "include"`. JavaScript does not read or store the JWT values;
 Django writes them as HTTP-only cookies.
+
+For local testing, `make seed-local` in the backend creates the documented fictional accounts and
+imports `public/data/data.json`, including every listing coordinate and polygon. The command is
+repeatable and intentionally resets those local account passwords and the blob dataset.
 
 ## Cross-origin requirements
 

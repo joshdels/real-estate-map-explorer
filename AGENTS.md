@@ -55,7 +55,7 @@ The primary workflow is: choose an area, explore map results, refine filters, se
 - **Providers, groups, reviews** live in the dataset. A listing may only join a group owned by its own provider. Only `published` reviews count toward ratings.
 - **Recommended ranking** (`src/lib/listings.ts`) orders by a weighted provider rating that starts every provider at a neutral prior, so one review cannot outrank many. Change it only with a test.
 - **Official areas**: `adminArea` comes from `BoundaryService.locate()` using `public/data/boundaries/`. Outlines are simplified; label them as not surveyed and keep the PSA / NAMRIA credit visible.
-- **Roles** are a local demo (`src/lib/session.ts`): passcode `admin` = administrator, `staff` = employee, and clients pick a provider profile. This is not authentication. Never store real private data behind it or extend it into a security boundary.
+- **Roles** come from the sibling Django REST Framework API after email login. `src/lib/session.ts` mirrors the returned role for UI state only; Django must enforce every remote write. Development passcodes remain an explicit offline demo and are not authentication.
 - **Privacy**: the dataset is world-readable. Reports, assisted-listing cases, and the activity log stay in browser storage (`src/lib/local-records.ts`). Never put seller contact details, IDs, or secrets in the dataset, seed, or repo.
 - Media URLs are untrusted: HTTP(S) or root-relative only, built with DOM/React APIs, never injected HTML.
 
@@ -79,6 +79,7 @@ The primary workflow is: choose an area, explore map results, refine filters, se
 - Route lines and destination markers stay hidden until an explicit **Routes** action, and hide again when selection closes or changes.
 - **Lot Layout** toggles calculated edge lengths and perimeter. These are geodesic estimates, never surveyed values.
 - Persist through the Django API repository, falling back to `localStorage` when the API is unavailable or rejects a write. Never rewrite `public/data/data.json` from the browser.
+- Local full-stack development uses the sibling `real-estate-map-explorer-backend` at `http://localhost:8000`. Keep `localhost` consistent across frontend, CORS, CSRF, and cookie tests. Run and test both applications for integration changes.
 - Missing media keeps its action disabled; it must not open an empty viewer.
 - Opening a lot detail page shows the shared aerial loading screen and progress bar immediately, including links created by the explorer.
 

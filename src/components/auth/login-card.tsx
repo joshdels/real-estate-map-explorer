@@ -5,7 +5,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, CircleNotch, Envelope, Lock } from "@phosphor-icons/react";
 import { brand } from "@/lib/brand";
-import { loginWithEmail } from "@/lib/django-auth";
+import { loginWithEmail, sessionFromDjangoUser } from "@/lib/django-auth";
+import { setSession } from "@/lib/session";
 
 export function LoginCard() {
   const router = useRouter();
@@ -25,8 +26,9 @@ export function LoginCard() {
     setError(null);
     setSubmitting(true);
     try {
-      await loginWithEmail(submittedEmail, submittedPassword);
-      router.push("/dashboard");
+      const user = await loginWithEmail(submittedEmail, submittedPassword);
+      setSession(sessionFromDjangoUser(user));
+      router.push(user.role === "client" ? "/dashboard" : "/staff");
       router.refresh();
     } catch (loginError) {
       setError(loginError instanceof Error ? loginError.message : "Sign in failed.");

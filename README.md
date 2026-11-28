@@ -35,18 +35,19 @@ The source shapefiles are about 1.6 GB and are not in the repository. A literal 
 The app currently reads the static boundary files. A later backend phase will move administrative
 area lookup into PostGIS through Django REST Framework.
 
-### Roles (local demo only)
+### Roles and local demo fallback
 
 | Role | How to enter | Can do |
 | --- | --- | --- |
-| Client | `/dashboard`, pick or create a provider profile | Manage that provider's listings, groups, and profile |
-| Employee | `/staff`, passcode `staff` | Mark listings reviewed, suspend listings, dismiss reports, keep or remove flagged reviews, manage assisted cases, add providers |
-| Administrator | `/staff`, passcode `admin` | Everything above, plus restore or delete suspended listings, mark providers staff reviewed, view the activity log |
+| Client | Django email login, with an assigned provider | Manage that provider's listings, groups, and profile |
+| Employee | Django email login | Mark listings reviewed, suspend listings, dismiss reports, keep or remove flagged reviews, manage assisted cases, add providers |
+| Administrator | Django email login | Everything above, plus restore or delete suspended listings, mark providers staff reviewed, view the activity log |
 
-The passcodes are public and stored in session storage. They protect nothing. Email/password login
-uses Django and HTTP-only cookies, but dashboard and staff permissions still need to be connected to
-the authenticated Django role. Reports, assisted cases, and the activity log remain in browser
-storage. New listings are public immediately and labeled “not yet reviewed by staff”; “Staff
+Email/password login uses Django REST Framework and HTTP-only cookies. The frontend mirrors the
+authenticated role for navigation, while Django enforces dataset writes. When the API is offline in
+development, the public passcodes and provider picker remain an unsafe browser-only demonstration.
+Reports, assisted cases, and the activity log remain in browser storage. New listings are public
+immediately and labeled “not yet reviewed by staff”; “Staff
 reviewed” means a staff member looked at the listing, not that ownership, price, or boundaries were
 verified.
 
@@ -79,6 +80,12 @@ npm run dev
 The app runs at `http://localhost:3000`. Set `NEXT_PUBLIC_API_URL=http://localhost:8000` to use the
 Django API. Without it, the validated seed in `public/data/data.json` is used and changes persist in
 `localStorage` for local demonstration only.
+
+After the backend setup below, run both local servers with one command:
+
+```bash
+npm run dev:full
+```
 
 ```bash
 npm run typecheck
@@ -121,15 +128,32 @@ MapLibre 6 loads `public/maplibre-gl-worker.mjs` from the same origin because Ne
 
 ## Django API setup
 
-The sibling `real-estate-map-backend` project implements the Stage 1 DRF dataset contract. Run it on `http://localhost:8000`, seed it from this repository's `public/data/data.json`, and set:
+The sibling `real-estate-map-explorer-backend` project implements the Stage 1 Django REST Framework
+dataset contract. Prepare its local SQLite database and fictional accounts once:
+
+```bash
+cd ../real-estate-map-explorer-backend
+uv sync
+make migrate
+make seed-local
+```
+
+The repeatable `make seed-local` command migrates the frontend dummy dataset, including coordinates
+and polygons, and prepares these local-only accounts. All use password `LocalDemo123!`:
+
+- `admin@example.test`
+- `staff@example.test`
+- `provider@example.test` (assigned to `provider-coastal`)
+
+Return to this repository and set:
 
 ```dotenv
 NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_APP_MODE=development
 ```
 
-When this variable is present, the app loads and saves through Django first and falls back to the
-validated local sample if the API is unavailable. Email/password login also uses the Django API.
+When this variable is present, the app loads and saves through DRF first and falls back to the
+validated local sample only in development if the API is unavailable or rejects a write.
 Google and Facebook login are not part of the active frontend.
 
 For deployment, set `NEXT_PUBLIC_APP_MODE=production` together with a working `NEXT_PUBLIC_API_URL`. Production mode never renders the bundled fictional dataset, never falls back to browser seed data, hides local passcode access, and omits demo-only copy and media. If the API is missing or unavailable, the interface shows an unavailable or empty state instead of sample records.

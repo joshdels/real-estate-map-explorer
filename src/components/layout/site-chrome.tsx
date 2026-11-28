@@ -6,6 +6,7 @@ import { List, X } from "@phosphor-icons/react";
 import { brand } from "@/lib/brand";
 import { BrandMark } from "@/components/layout/brand-mark";
 import { clearSession } from "@/lib/session";
+import { logoutFromDjango } from "@/lib/django-auth";
 import { useSession } from "@/hooks/use-session";
 import { isProductionMode } from "@/lib/runtime-mode";
 
@@ -28,7 +29,14 @@ export function SiteHeader({
   const [session, refreshSession] = useSession();
   // Staff roles land on the staff console; clients on their dashboard.
   const home = session ? (session.role === "client" ? "/dashboard" : "/staff") : null;
-  const signOut = () => {
+  const signOut = async () => {
+    if (process.env.NEXT_PUBLIC_API_URL) {
+      try {
+        await logoutFromDjango();
+      } catch {
+        // Clear the local view of the session even if the development API is offline.
+      }
+    }
     clearSession();
     refreshSession();
     setOpen(false);

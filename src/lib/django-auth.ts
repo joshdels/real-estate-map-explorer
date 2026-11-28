@@ -1,3 +1,5 @@
+import type { Session } from "@/lib/session";
+
 export interface DjangoUser {
   pk: number;
   email: string;
@@ -5,6 +7,14 @@ export interface DjangoUser {
   last_name: string;
   role: "administrator" | "employee" | "client";
   provider_id: string | null;
+}
+
+export function sessionFromDjangoUser(user: DjangoUser): Session {
+  const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email;
+  if (user.role === "client") {
+    return { role: "client", name, providerId: user.provider_id ?? undefined };
+  }
+  return { role: user.role === "administrator" ? "admin" : "employee", name };
 }
 
 function apiUrl(): string {
