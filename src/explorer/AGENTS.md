@@ -16,5 +16,7 @@ Imperative browser modules behind `/` and `/explore`. Adds to the root and `src/
 - `initializeApp()` runs once per page load. Navigation into and out of the map must be a full page load.
 - MapLibre needs the same-origin worker: `maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs")`. Refresh `public/maplibre-gl-worker.mjs` when upgrading `maplibre-gl`.
 - Build DOM with `createElement` and `textContent`. Never assign user or dataset text to `innerHTML`.
+- The selected-lot panel exposes Quick edit only to administrators. Its boundary editor uses draggable MapLibre corner markers and click-to-add points. Save through `PropertyStore`, refresh the listing portal, and keep the edited map selection focused.
+- Quick edit sends image files to Django's authenticated media endpoint. It stores only returned HTTP(S) URLs in the public dataset; never embed file data or credentials.
 - New listings get `adminArea` from `boundaries.locate()`; save the listing even when the lookup fails.
 - Create dynamic icons with `phosphorIcon(name)` from `dom.ts`; use regular Phosphor class names from the official catalog. Do not insert SVG strings, use `innerHTML`, or fall back to emoji/Unicode pictograms. Static explorer markup may use matching `ph ph-*` classes.

@@ -39,6 +39,9 @@ export class MapController {
   private activePopup?: maplibregl.Popup;
   private readonly destinationMarkers: maplibregl.Marker[] = [];
   private readonly measurementMarkers: maplibregl.Marker[] = [];
+  private readonly boundaryEditMarkers: maplibregl.Marker[] = [];
+  private boundaryEditPoints: Coordinate[] = [];
+  private boundaryEditChange?: (points: Coordinate[]) => void;
   private data!: Dataset;
   private selectedProperty?: Property;
   private peekedId?: string;
@@ -49,9 +52,9 @@ export class MapController {
   private areaFeature?: Feature;
   private propertySelectHandler?: (property: Property) => void;
 
-  constructor() {
+  constructor(container: string | HTMLElement = "map") {
     this.map = new maplibregl.Map({
-      container: "map",
+      container,
       style: satelliteStyle(),
       center: toLngLat(config.center),
       zoom: config.zoom,
@@ -93,6 +96,11 @@ export class MapController {
     this.map.on("click", (event: MapMouseEvent) =>
       this.mapClickHandler?.([event.lngLat.lat, event.lngLat.lng]),
     );
+  }
+
+  destroy(): void {
+    this.activePopup?.remove();
+    this.map.remove();
   }
 
   /** Resolves after the base map has finished its first render and tile requests. */
@@ -206,9 +214,6 @@ export class MapController {
       });
       content.addEventListener("pointerenter", cancelClose);
       content.addEventListener("pointerleave", closePreview);
-      content.querySelector<HTMLButtonElement>(".lot-popup-link")?.addEventListener("click", () => {
-        showDetails();
-      });
       // Built but not added here: updateClusters() adds each pin only when it is
       // not swallowed by a cluster at the current zoom.
       const marker = new maplibregl.Marker({ element, anchor: "center" })
@@ -452,6 +457,48 @@ export class MapController {
   clearDraft(): void {
     this.setSourceData(SOURCE_IDS.draft, featureCollection([]));
     this.setClickMode(null);
+  }
+
+  startBoundaryEdit(points: Coordinate[], onChange: (points: Coordinate[]) => void): void {
+    this.stopBoundaryEdit();
+    this.boundaryEditPoints = points.map((point) => [...point] as Coordinate);
+    this.boundaryEditChange = onChange;
+    this.renderBoundaryEditMarkers();
+    this.showDraft(this.boundaryEditPoints);
+    this.setClickMode((point) => {
+      this.boundaryEditPoints.push(point);
+      this.renderBoundaryEditMarkers();
+      this.showDraft(this.boundaryEditPoints);
+      this.boundaryEditChange?.(this.boundaryEditPoints.map((item) => [...item] as Coordinate));
+    }, "Drag a numbered corner to move it. Click the map to add a corner.");
+  }
+
+  stopBoundaryEdit(): void {
+    this.boundaryEditMarkers.splice(0).forEach((marker) => marker.remove());
+    this.boundaryEditPoints = [];
+    this.boundaryEditChange = undefined;
+    this.clearDraft();
+  }
+
+  private renderBoundaryEditMarkers(): void {
+    this.boundaryEditMarkers.splice(0).forEach((marker) => marker.remove());
+    this.boundaryEditPoints.forEach((point, index) => {
+      const handle = document.createElement("button");
+      handle.type = "button";
+      handle.className = "boundary-edit-handle";
+      handle.textContent = String(index + 1);
+      handle.setAttribute("aria-label", `Move plot corner ${index + 1}`);
+      const marker = new maplibregl.Marker({ element: handle, anchor: "center", draggable: true })
+        .setLngLat(toLngLat(point))
+        .addTo(this.map);
+      marker.on("drag", () => {
+        const position = marker.getLngLat();
+        this.boundaryEditPoints[index] = [position.lat, position.lng];
+        this.showDraft(this.boundaryEditPoints);
+        this.boundaryEditChange?.(this.boundaryEditPoints.map((item) => [...item] as Coordinate));
+      });
+      this.boundaryEditMarkers.push(marker);
+    });
   }
 
   toggleRoutes(property: Property): boolean {
@@ -814,30 +861,17 @@ function lotPopup(property: Property): HTMLElement {
   image.src = images[0] ?? "/images/sample-aerial-lot-plan.webp";
   image.alt = "";
   image.loading = "lazy";
-  const status = document.createElement("span");
-  status.className = "lot-popup-tag";
-  status.textContent = property.status;
-  figure.append(image, status);
+  figure.append(image);
   card.append(figure);
 
   const body = document.createElement("div");
   body.className = "lot-popup-body";
+  const title = document.createElement("h2");
+  title.textContent = property.title;
   const price = document.createElement("strong");
   price.className = "lot-popup-price";
   price.textContent = formatPrice(property);
-  const title = document.createElement("h2");
-  title.textContent = property.title;
-  const address = document.createElement("p");
-  address.className = "lot-popup-address";
-  address.textContent = property.address;
-  const facts = document.createElement("p");
-  facts.className = "lot-popup-facts";
-  facts.textContent = property.area;
-  const link = document.createElement("button");
-  link.type = "button";
-  link.className = "lot-popup-link";
-  link.append(document.createTextNode("View details"), phosphorIcon("arrow-right"));
-  body.append(price, title, address, facts, link);
+  body.append(title, price);
   card.append(body);
   return card;
 }

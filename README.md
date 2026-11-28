@@ -8,7 +8,7 @@ A Next.js App Router + TypeScript application for Philippine land shown on a sat
 
 | Route | Who it is for | What it does |
 | --- | --- | --- |
-| `/` | Buyers | Full satellite map with Province and City or Municipality filters from the GeoJSON boundary index. Each choice draws the available simplified boundary. Lot Layout shows numbered corners, edge lengths, and north orientation |
+| `/` | Buyers and staff | Full satellite map with area filters and lot tools. Administrators can quick edit listing information and reshape a plot with draggable map corners |
 | `/homepage` | Everyone | Short overview of how developers present sites, buyers review them, and engineers can help prepare site information with Smart Property Solutions |
 | `/explore` | Buyers | Backward-compatible route to the same map |
 | `/list-property` | Clients and staff | Focused split workspace with the map and approximate lot-boundary drawing on the left and the validated land listing form on the right |
@@ -16,7 +16,9 @@ A Next.js App Router + TypeScript application for Philippine land shown on a sat
 | `/property/[id]` | Buyers | Lot-plan imagery, lot size, intended land use, terrain, road access, seller and rating, official area, media, mini map, share and report. Opening a lot shows immediate loading progress |
 | `/providers`, `/providers/[id]` | Buyers | Providers ordered by rating; a profile can show an interactive illustrative masterplan, highlighted listings, listing groups, and reviews |
 | `/dashboard` | Clients | Provider portal with a left navigation rail, listing status, group and highlight controls, public profile editing, and listing creation |
-| `/staff` | Admin and employees | Review queue, reported listings and flagged reviews, assisted-listing cases, suspended listings, providers, activity log |
+| `/staff` | Admin and employees | Map and listing split workspace for managing plots and provider assignments, plus review, reports, assisted cases, providers, and activity |
+
+Administrator Quick edit accepts JPEG, PNG, and WebP property images through the Django media endpoint, plus drone-video and gimbal-walkthrough URLs. Development uploads are served from the backend's local `media/` directory. Production uploads use the backend's required S3 storage configuration.
 
 ### How ranking works
 
@@ -155,6 +157,12 @@ NEXT_PUBLIC_APP_MODE=development
 When this variable is present, the app loads and saves through DRF first and falls back to the
 validated local sample only in development if the API is unavailable or rejects a write.
 Google and Facebook login are not part of the active frontend.
+
+Email login at `/login` creates the secure Django cookie session and sends administrators and
+employees to `/staff`. The staff console restores that server session after a refresh or in a new
+tab, and its sign-out action clears both the Django session and the mirrored browser UI role. Once
+signed in, the site header replaces Login and Become a Provider with the authenticated profile name
+and a link to that account's dashboard or staff console.
 
 For deployment, set `NEXT_PUBLIC_APP_MODE=production` together with a working `NEXT_PUBLIC_API_URL`. Production mode never renders the bundled fictional dataset, never falls back to browser seed data, hides local passcode access, and omits demo-only copy and media. If the API is missing or unavailable, the interface shows an unavailable or empty state instead of sample records.
 

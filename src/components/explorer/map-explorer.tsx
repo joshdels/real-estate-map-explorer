@@ -40,8 +40,8 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
             <i className="ph ph-list" aria-hidden="true" /> List
           </button>
         </div>
-        <a className="site-nav-link map-nav-login" href="/login">Login</a>
-        <a className="nav-cta" href="/become-a-provider">Become a Provider</a>
+        <a id="map-auth-link" className="site-nav-link map-nav-login" href="/login">Login</a>
+        <a id="map-provider-cta" className="nav-cta" href="/become-a-provider">Become a Provider</a>
         {/* CSS-only menu (native <details>): no React state, keeps this markup
             declarative. Links are plain anchors so the explorer re-attaches. */}
         <details className="map-menu">
@@ -52,8 +52,8 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
             <a href="/homepage" role="menuitem">Home</a>
             <a href="/" role="menuitem">Map</a>
             <a href="/providers" role="menuitem">Providers</a>
-            <a href="/become-a-provider" role="menuitem">Become a Provider</a>
-            <a href="/login" role="menuitem">Login</a>
+            <a id="map-menu-provider" href="/become-a-provider" role="menuitem">Become a Provider</a>
+            <a id="map-menu-auth" href="/login" role="menuitem">Login</a>
           </div>
         </details>
         {/* eslint-enable @next/next/no-html-link-for-pages */}
@@ -146,7 +146,7 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         <section data-admin-view="properties">
           <form id="property-form" className="admin-form">
             <h2>Create your lot plan listing</h2><p className="form-help">Add clear land details and an approximate boundary. Lot plans are open listing data, not surveyed plans, and remain unverified.</p>
-            <label>Listed by<select id="property-provider" name="providerId" required></select></label>
+            <label>Listed by<select id="property-provider" name="providerId"></select></label>
             <label>Listing group (optional)<select id="property-group" name="groupId"></select></label>
             <div className="form-grid"><label>Offer<select name="purpose"><option value="sale">For sale</option></select></label><label>Land type<select name="propertyType"><option value="lot">Lot plan or open development land</option></select></label></div>
             <label>Listing title<input name="title" required placeholder="e.g., LOT 003" /></label>
@@ -217,8 +217,40 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
       <p id="collapsed-property-title" className="collapsed-property-title" aria-hidden="true"></p>
       <button id="close-details" className="close-button" type="button" aria-label="Close lot details"><i className="ph ph-x" aria-hidden="true" /></button>
       <div id="property-details-content" className="details-scroll" role="region" aria-label="Lot details" tabIndex={0}>
-        <h1 id="property-title">Lot details</h1>
+        <div className="details-title-row">
+          <h1 id="property-title">Lot details</h1>
+          <button id="detail-quick-edit" className="detail-quick-edit" type="button" hidden>
+            <i className="ph ph-pencil-simple" aria-hidden="true" /> Edit
+          </button>
+        </div>
         <p id="property-address" className="property-address"></p>
+        <form id="property-quick-edit" className="property-quick-edit" hidden>
+          <p className="property-quick-edit-intro">Update the listing information shown to buyers.</p>
+          <label>Listing title<input name="title" required maxLength={120} /></label>
+          <label>Address<input name="address" required maxLength={180} /></label>
+          <div className="quick-edit-grid">
+            <label>Area<input name="area" required maxLength={80} /></label>
+            <label>Price<input name="price" required type="number" min="0" step="1" inputMode="numeric" /></label>
+          </div>
+          <label>Measurements<input name="measurements" maxLength={160} /></label>
+          <label>Status<select name="status" required><option value="Available">Available</option><option value="Reserved">Reserved</option><option value="Sold">Sold</option></select></label>
+          <label>Description<textarea name="description" rows={5} maxLength={1200} /></label>
+          <fieldset className="quick-edit-media">
+            <legend>Listing media</legend>
+            <label>Property images<input name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
+            <p id="quick-edit-image-count">No saved images.</p>
+            <label>Drone video link<input name="aerialVideoUrl" type="url" inputMode="url" placeholder="https://..." /></label>
+            <label>Gimbal walkthrough link<input name="walkthroughVideoUrl" type="url" inputMode="url" placeholder="https://..." /></label>
+          </fieldset>
+          <div className="quick-edit-boundary">
+            <button id="edit-plot-points" className="outline-button" type="button"><i className="ph ph-polygon" aria-hidden="true" /> Edit plot points</button>
+            <p id="edit-plot-note">Move existing corners or add a new corner on the map.</p>
+          </div>
+          <div className="quick-edit-actions">
+            <button className="save-button" type="submit">Save changes</button>
+            <button id="cancel-quick-edit" className="secondary-button" type="button">Cancel</button>
+          </div>
+        </form>
         <dl className="property-facts">
           <div><dt>Area</dt><dd id="property-area"></dd></div><div><dt>Price</dt><dd id="property-price"></dd></div>
           <div><dt>Measurements</dt><dd id="property-measurements"></dd></div><div><dt>Status</dt><dd><span id="property-status" className="status-pill"></span></dd></div>

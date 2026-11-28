@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SealCheck } from "@phosphor-icons/react";
+import { getCurrentUser, sessionFromDjangoUser } from "@/lib/django-auth";
 import { KIND_LABELS, areaLabel, formatPrice } from "@/lib/listings";
 import {
   ASSISTED_STATUS_LABELS,
@@ -18,7 +19,6 @@ import {
 import {
   ROLE_LABELS,
   can,
-  clearSession,
   isStaff,
   roleForPasscode,
   setSession,
@@ -35,8 +35,9 @@ import type {
 import { useDataset } from "@/hooks/use-dataset";
 import { useSession } from "@/hooks/use-session";
 import { isProductionMode } from "@/lib/runtime-mode";
+import { StaffPropertyWorkspace } from "@/components/staff/staff-property-workspace";
 
-type Tab = "queue" | "flags" | "assisted" | "suspended" | "providers" | "activity";
+type Tab = "properties" | "queue" | "flags" | "assisted" | "suspended" | "providers" | "activity";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
@@ -44,9 +45,10 @@ const when = (iso: string) =>
 export function StaffConsole() {
   const { data, ready, mutate } = useDataset();
   const [session, refreshSession] = useSession();
-  const [tab, setTab] = useState<Tab>("queue");
+  const [tab, setTab] = useState<Tab>("properties");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [checkingAuth, setCheckingAuth] = useState(true);
   // Browser-only records. They are read on mount and after every staff action.
   const [reports, setReports] = useState<ListingReport[]>(listReports);
   const [cases, setCases] = useState<AssistedCase[]>(listAssistedCases);
@@ -57,6 +59,36 @@ export function StaffConsole() {
     setCases(listAssistedCases());
     setActivity(listActivity());
   };
+
+  useEffect(() => {
+    let active = true;
+    void getCurrentUser()
+      .then((user) => {
+        if (!active || !user) return;
+        setSession(sessionFromDjangoUser(user));
+        refreshSession();
+      })
+      .catch((authError) => {
+        if (active && isProductionMode) {
+          setError(authError instanceof Error ? authError.message : "Sign in could not be checked.");
+        }
+      })
+      .finally(() => {
+        if (active) setCheckingAuth(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshSession]);
+
+  if (checkingAuth) {
+    return (
+      <section className="page-section" aria-labelledby="staff-access-title">
+        <h1 id="staff-access-title">Opening the staff console</h1>
+        <p className="section-lead" role="status">Checking your secure sign in...</p>
+      </section>
+    );
+  }
 
   if (isProductionMode && !isStaff(session)) {
     return (
@@ -125,6 +157,7 @@ export function StaffConsole() {
   const openCases = cases.filter((item) => item.status !== "closed");
 
   const tabs: { id: Tab; label: string; count?: number; show: boolean }[] = [
+    { id: "properties", label: "Properties", count: data.properties.length, show: true },
     { id: "queue", label: "Review queue", count: pending.length, show: true },
     { id: "flags", label: "Flags", count: reports.length + flaggedReviews.length, show: true },
     { id: "assisted", label: "Assisted listings", count: openCases.length, show: true },
@@ -135,21 +168,12 @@ export function StaffConsole() {
 
   return (
     <>
-      <section className="page-section" aria-labelledby="staff-title">
+      <section className="page-section staff-workspace-header" aria-labelledby="staff-title">
         <div className="section-heading">
           <div>
             <p className="section-kicker">{ROLE_LABELS[staff.role]} panel</p>
-            <h1 id="staff-title">Staff console</h1>
-            <p className="section-lead">
-              Signed in as {staff.name}.{" "}
-              {staff.role === "admin"
-                ? "Administrators can do everything, including restoring or deleting listings and reviewing provider profiles."
-                : "Employees review listings, handle flags, and prepare assisted listings. Restoring, deleting, and provider review need an administrator."}
-            </p>
-          </div>
-          <div className="heading-actions">
-            <a className="primary-action" href="/list-property"><i className="ph ph-plus" aria-hidden="true" /> Create assisted listing</a>
-            <button className="secondary-action" type="button" onClick={() => { clearSession(); refreshSession(); }}>Sign out</button>
+            <h1 id="staff-title">Staff workspace</h1>
+            <p className="section-lead">Manage plots, providers, reviews, and reports. Signed in as {staff.name}.</p>
           </div>
         </div>
         <div className="tab-row" role="group" aria-label="Staff sections">
@@ -162,6 +186,16 @@ export function StaffConsole() {
         <p className="form-note" role="status" aria-live="polite">{note}</p>
         {!ready ? <p className="form-note">Loading listing data…</p> : null}
       </section>
+
+      {tab === "properties" ? (
+        <StaffPropertyWorkspace
+          data={data}
+          ready={ready}
+          updateProperty={(property, patch, message) =>
+            act(message, (store) => store.updateProperty(property.id, patch)).then(() => undefined)
+          }
+        />
+      ) : null}
 
       {tab === "queue" ? (
         <section className="page-section" aria-labelledby="queue-title">

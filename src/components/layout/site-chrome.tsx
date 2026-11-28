@@ -2,11 +2,15 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { List, X } from "@phosphor-icons/react";
+import { List, UserCircle, X } from "@phosphor-icons/react";
 import { brand } from "@/lib/brand";
 import { BrandMark } from "@/components/layout/brand-mark";
-import { clearSession } from "@/lib/session";
-import { logoutFromDjango } from "@/lib/django-auth";
+import { clearSession, setSession } from "@/lib/session";
+import {
+  getCurrentUser,
+  logoutFromDjango,
+  sessionFromDjangoUser,
+} from "@/lib/django-auth";
 import { useSession } from "@/hooks/use-session";
 import { isProductionMode } from "@/lib/runtime-mode";
 
@@ -29,6 +33,23 @@ export function SiteHeader({
   const [session, refreshSession] = useSession();
   // Staff roles land on the staff console; clients on their dashboard.
   const home = session ? (session.role === "client" ? "/dashboard" : "/staff") : null;
+
+  useEffect(() => {
+    let active = true;
+    void getCurrentUser()
+      .then((user) => {
+        if (!active || !user) return;
+        setSession(sessionFromDjangoUser(user));
+        refreshSession();
+      })
+      .catch(() => {
+        // Public navigation remains available while the development API is offline.
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshSession]);
+
   const signOut = async () => {
     if (process.env.NEXT_PUBLIC_API_URL) {
       try {
@@ -96,7 +117,14 @@ export function SiteHeader({
         </a>
         <nav className="page-nav" aria-label="Primary navigation" ref={navRef}>
           {home ? (
-            <Link className="nav-button nav-button-solid" href={home}>My workspace</Link>
+            <Link
+              className="nav-button nav-button-solid nav-account"
+              href={home}
+              aria-label={`Open workspace for ${session?.name ?? "your account"}`}
+            >
+              <UserCircle aria-hidden="true" />
+              <span>{session?.name ?? "My workspace"}</span>
+            </Link>
           ) : (
             <>
               <Link className="nav-button nav-button-ghost" href="/login">Login</Link>
@@ -123,7 +151,10 @@ export function SiteHeader({
             ) : null}
             {home ? (
               <>
-                <Link className="nav-dropdown-link" href={home} onClick={() => setOpen(false)}>My workspace</Link>
+                <Link className="nav-dropdown-link nav-dropdown-account" href={home} onClick={() => setOpen(false)}>
+                  <UserCircle aria-hidden="true" />
+                  <span>{session?.name ?? "My workspace"}</span>
+                </Link>
                 <button type="button" className="nav-dropdown-link nav-dropdown-signout" onClick={signOut}>Log out</button>
               </>
             ) : (

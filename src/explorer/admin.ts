@@ -342,7 +342,7 @@ export class AdminConsole {
       providerSelect,
       session?.role === "client"
         ? data.providers.filter((item) => item.id === session.providerId)
-        : data.providers,
+        : [{ id: "", name: "No provider assigned" }, ...data.providers],
     );
     const groupSelect = qs<HTMLSelectElement>("#property-group");
     fillSelect(groupSelect, [

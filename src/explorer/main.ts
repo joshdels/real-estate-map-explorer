@@ -6,6 +6,8 @@ import { MapController } from "@/explorer/map-controller";
 import { MediaViewer } from "@/explorer/media-viewer";
 import { createRepository } from "@/lib/repositories/factory";
 import { PropertyStore } from "@/lib/store";
+import { can, getSession } from "@/lib/session";
+import { logActivity } from "@/lib/local-records";
 import type { Feature } from "geojson";
 import { boundaries, featureBounds, type BoundaryIndex } from "@/lib/geo/boundaries";
 import {
@@ -81,6 +83,20 @@ async function start(): Promise<void> {
       (request) => media.open(request),
       () => map.focus(property),
       (selected, reason) => void store.reportListing(selected.id, reason, selected.title),
+      async (selected, patch) => {
+        const session = getSession();
+        if (!session || !can(session, "edit-listing")) return undefined;
+        const saved = await store.updateProperty(selected.id, patch);
+        if (!saved) return undefined;
+        logActivity(session.name, session.role, `Quick edited listing “${patch.title ?? selected.title}”`);
+        const data = store.snapshot();
+        listingPortal.current?.render(data);
+        const updated = data.properties.find((item) => item.id === selected.id);
+        if (updated) map.focus(updated);
+        return updated;
+      },
+      (points, onChange) => map.startBoundaryEdit(points, onChange),
+      () => map.stopBoundaryEdit(),
     );
   };
   map.onPropertySelect(openDetails);

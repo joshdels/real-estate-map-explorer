@@ -14,7 +14,7 @@ Next.js App Router. Adds to the root and `src/AGENTS.md`. Read `node_modules/nex
 | `/property/[id]` | Listing detail, with a route-level aerial loading fallback |
 | `/providers`, `/providers/[id]` | Provider directory and public profile with groups and reviews |
 | `/dashboard` | Provider portal with left navigation for listings, groups, highlights, and the public profile |
-| `/staff` | Admin and employee console |
+| `/staff` | Staff property workspace with a synchronized map and listing manager, followed by review and provider tools |
 
 ## Rules
 

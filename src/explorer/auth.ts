@@ -1,6 +1,12 @@
 import { qs } from "@/explorer/dom";
-import { getCurrentUser, logoutFromDjango, type DjangoUser } from "@/lib/django-auth";
+import {
+  getCurrentUser,
+  logoutFromDjango,
+  sessionFromDjangoUser,
+  type DjangoUser,
+} from "@/lib/django-auth";
 import { isProductionMode } from "@/lib/runtime-mode";
+import { clearSession, getSession } from "@/lib/session";
 
 export class AuthController {
   private user: DjangoUser | null = null;
@@ -13,13 +19,14 @@ export class AuthController {
   }
 
   isAuthenticated(): boolean {
-    return Boolean(this.user);
+    return Boolean(this.user || getSession());
   }
 
   private async signOut(): Promise<void> {
     try {
-      await logoutFromDjango();
+      if (this.user) await logoutFromDjango();
       this.user = null;
+      clearSession();
       this.render();
       qs("#auth-status").textContent = "You have been signed out.";
     } catch (error) {
@@ -29,12 +36,35 @@ export class AuthController {
   }
 
   private render(): void {
+    const session = this.user ? sessionFromDjangoUser(this.user) : getSession();
     const signIn = qs<HTMLElement>("#django-sign-in");
     const signOut = qs<HTMLButtonElement>("#django-sign-out");
-    signIn.hidden = Boolean(this.user);
-    signOut.hidden = !this.user;
-    qs("#auth-status").textContent = this.user
-      ? `Signed in as ${this.user.email}.`
+    signIn.hidden = Boolean(session);
+    signOut.hidden = !session;
+    const accountLink = qs<HTMLAnchorElement>("#map-auth-link");
+    const providerCta = qs<HTMLAnchorElement>("#map-provider-cta");
+    const menuAccountLink = qs<HTMLAnchorElement>("#map-menu-auth");
+    const menuProviderLink = qs<HTMLAnchorElement>("#map-menu-provider");
+    if (session) {
+      const workspace = session.role === "client" ? "/dashboard" : "/staff";
+      accountLink.textContent = session.name;
+      accountLink.href = workspace;
+      accountLink.setAttribute("aria-label", `Open workspace for ${session.name}`);
+      menuAccountLink.textContent = session.name;
+      menuAccountLink.href = workspace;
+      providerCta.hidden = true;
+      menuProviderLink.hidden = true;
+    } else {
+      accountLink.textContent = "Login";
+      accountLink.href = "/login";
+      accountLink.removeAttribute("aria-label");
+      menuAccountLink.textContent = "Login";
+      menuAccountLink.href = "/login";
+      providerCta.hidden = false;
+      menuProviderLink.hidden = false;
+    }
+    qs("#auth-status").textContent = session
+      ? `Signed in as ${session.name}.`
       : isProductionMode
         ? "Sign in with your email and password."
         : "Sign in with your email and password, or use a local demo passcode.";

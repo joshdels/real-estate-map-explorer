@@ -121,7 +121,7 @@
 .lot-popup {
   display: flex;
   flex-direction: column;
-  width: min(300px, calc(100vw - 48px));
+  width: min(240px, calc(100vw - 48px));
   background: #fff;
 }
 .lot-popup-media {
@@ -131,72 +131,24 @@
 .lot-popup-image {
   display: block;
   width: 100%;
-  height: 132px;
+  height: 104px;
   object-fit: cover;
-}
-.lot-popup-tag {
-  position: absolute;
-  left: 10px;
-  bottom: 10px;
-  padding: 3px 9px;
-  border-radius: 999px;
-  background: rgb(14 18 46 / 82%);
-  color: #fff;
-  font-size: 0.64rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .lot-popup-body {
   min-width: 0;
-  padding: 14px 16px 16px;
+  padding: 10px 12px 12px;
 }
 .lot-popup-price {
   display: block;
-  margin: 0 0 6px;
+  margin: 0;
   color: var(--color-brand-dark);
-  font-size: 1.15rem;
+  font-size: 0.95rem;
   font-weight: 900;
   letter-spacing: -0.03em;
 }
 .lot-popup h2 {
-  margin: 0 0 4px;
+  margin: 0 0 5px;
   color: var(--color-night);
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   line-height: 1.25;
-}
-.lot-popup-address,
-.lot-popup-facts {
-  margin: 0;
-  color: var(--color-muted);
-  font-size: 0.72rem;
-  line-height: 1.4;
-}
-.lot-popup-facts {
-  margin-top: 6px;
-  color: var(--color-ink);
-  font-weight: 800;
-}
-.lot-popup-link {
-  display: inline-flex;
-  min-height: 40px;
-  align-items: center;
-  gap: 6px;
-  margin-top: 10px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--color-brand-dark);
-  cursor: pointer;
-  font-size: 0.76rem;
-  font-weight: 900;
-  text-decoration: none;
-}
-.lot-popup-link:hover,
-.lot-popup-link:focus-visible {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.lot-popup-link .ph {
-  font-size: 0.9rem;
 }

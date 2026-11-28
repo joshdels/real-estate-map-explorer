@@ -27,6 +27,7 @@ export const ROLE_LABELS: Record<SessionRole, string> = {
 };
 
 export type StaffAction =
+  | "edit-listing"
   | "review-listing"
   | "resolve-report"
   | "moderate-review"

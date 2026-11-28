@@ -10,6 +10,7 @@ Adds to the root and `src/AGENTS.md`.
 - `explorer/map-explorer.tsx` — static markup for the map explorer. Behavior is attached by `src/explorer/`.
 - `ui/lot-loading-screen.tsx` — shared lot-route loading screen and click feedback for property links.
 - The provider dashboard uses a left portal rail on wide screens and a compact horizontal section navigator on smaller screens.
+- The staff workspace opens on a synchronized property map and listing manager. Its mobile layout switches between the two views, and staff-created plots may remain without a provider until one is assigned.
 
 ## Rules
 

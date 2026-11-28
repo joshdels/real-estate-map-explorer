@@ -34,7 +34,9 @@ describe("demo roles", () => {
     expect(can(employee, "delete-listing")).toBe(false);
     expect(can(employee, "restore-listing")).toBe(false);
     expect(can(employee, "review-provider")).toBe(false);
+    expect(can(employee, "edit-listing")).toBe(false);
     expect(can(admin, "delete-listing")).toBe(true);
+    expect(can(admin, "edit-listing")).toBe(true);
     expect(can(client, "review-listing")).toBe(false);
     expect(can(null, "review-listing")).toBe(false);
     expect(isStaff(client)).toBe(false);

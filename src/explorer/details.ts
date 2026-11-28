@@ -2,6 +2,11 @@ import { mediaActions, type MediaAction } from '@/explorer/config';
 import { phosphorIcon, qs } from '@/explorer/dom';
 import type { MediaRequest, Property } from '@/lib/types';
 import { brand } from '@/lib/brand';
+import { can, getSession } from '@/lib/session';
+import type { ListingStatus } from '@/lib/types';
+import { uploadPropertyImages } from '@/lib/media-upload';
+
+type PropertyPatch = Partial<Omit<Property, 'id'>>;
 
 export class DetailsPanel {
   readonly panel = qs<HTMLElement>('#details-panel');
@@ -21,6 +26,13 @@ export class DetailsPanel {
   private readonly reportButton = qs<HTMLButtonElement>('#detail-report');
   private readonly minimapButton = qs<HTMLButtonElement>('#property-minimap');
   private readonly actionNote = qs<HTMLElement>('#detail-action-note');
+  private readonly quickEditButton = qs<HTMLButtonElement>('#detail-quick-edit');
+  private readonly quickEditForm = qs<HTMLFormElement>('#property-quick-edit');
+  private readonly cancelQuickEdit = qs<HTMLButtonElement>('#cancel-quick-edit');
+  private readonly editPlotButton = qs<HTMLButtonElement>('#edit-plot-points');
+  private readonly editPlotNote = qs<HTMLElement>('#edit-plot-note');
+  private stopBoundaryEdit = (): void => {};
+  private editedPolygon?: Property['polygon'];
 
   private note(message: string): void {
     this.actionNote.textContent = message;
@@ -29,7 +41,7 @@ export class DetailsPanel {
 
   private readonly reportPanel = qs<HTMLElement>('#detail-report-panel');
 
-  open(property: Property, onRoute: () => boolean, onLayout: () => boolean, onMedia: (request: MediaRequest) => void, onViewMap: () => void, onReport: (property: Property, reason: string) => void): void {
+  open(property: Property, onRoute: () => boolean, onLayout: () => boolean, onMedia: (request: MediaRequest) => void, onViewMap: () => void, onReport: (property: Property, reason: string) => void, onUpdate: (property: Property, patch: PropertyPatch) => Promise<Property | undefined>, onStartBoundaryEdit: (points: Property['polygon'], onChange: (points: Property['polygon']) => void) => void, onStopBoundaryEdit: () => void): void {
     const values: Record<string, string> = { '#property-title': property.title, '#property-address': property.address, '#property-area': property.area,
       '#property-price': new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 0 }).format(property.price),
       '#property-measurements': property.measurements || 'Not specified', '#property-status': property.status,
@@ -45,6 +57,67 @@ export class DetailsPanel {
     qs<HTMLElement>('#property-media').replaceChildren(...mediaActions.map((item) => mediaButton(item, property, onRoute, onLayout, onMedia)));
     this.actionNote.hidden = true; this.actionNote.textContent = '';
     this.reportPanel.hidden = true;
+    this.setEditing(false);
+    this.quickEditButton.hidden = !can(getSession(), 'edit-listing');
+    this.fillQuickEdit(property);
+    this.editedPolygon = undefined;
+    this.stopBoundaryEdit = onStopBoundaryEdit;
+    this.quickEditButton.onclick = () => this.setEditing(true);
+    this.cancelQuickEdit.onclick = () => { onStopBoundaryEdit(); this.setEditing(false); };
+    this.editPlotButton.onclick = () => {
+      onStartBoundaryEdit(property.polygon, (points) => {
+        this.editedPolygon = points;
+        this.editPlotNote.textContent = `${points.length} plot points. Drag a numbered corner or click the map to add one.`;
+      });
+      this.editPlotButton.classList.add('is-active');
+      this.editPlotButton.textContent = 'Editing plot points';
+      this.editPlotNote.textContent = `${property.polygon.length} plot points. Drag a numbered corner or click the map to add one.`;
+    };
+    this.quickEditForm.onsubmit = async (event) => {
+      event.preventDefault();
+      const form = new FormData(this.quickEditForm);
+      const price = Number(form.get('price'));
+      if (!Number.isFinite(price) || price < 0) {
+        this.note('Enter a valid price of zero or more.');
+        return;
+      }
+      const submit = this.quickEditForm.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (submit) submit.disabled = true;
+      try {
+        const imageInput = this.quickEditForm.elements.namedItem('images');
+        const files = imageInput instanceof HTMLInputElement ? Array.from(imageInput.files ?? []) : [];
+        if (files.length) this.note(`Uploading ${files.length} ${files.length === 1 ? 'image' : 'images'}...`);
+        const uploadedImages = files.length ? await uploadPropertyImages(files) : [];
+        const polygon = this.editedPolygon;
+        const updated = await onUpdate(property, {
+          title: text(form, 'title'),
+          address: text(form, 'address'),
+          area: text(form, 'area'),
+          price,
+          measurements: text(form, 'measurements') || undefined,
+          status: text(form, 'status') as ListingStatus,
+          description: text(form, 'description') || undefined,
+          media: {
+            ...property.media,
+            images: [...(property.media?.images ?? []), ...uploadedImages],
+            aerialVideoUrl: text(form, 'aerialVideoUrl') || undefined,
+            walkthroughVideoUrl: text(form, 'walkthroughVideoUrl') || undefined,
+          },
+          ...(polygon ? { polygon, coordinates: polygonCenter(polygon) } : {}),
+        });
+        if (!updated) {
+          this.note('This listing no longer exists. Refresh the map and try again.');
+          return;
+        }
+        onStopBoundaryEdit();
+        this.open(updated, onRoute, onLayout, onMedia, onViewMap, onReport, onUpdate, onStartBoundaryEdit, onStopBoundaryEdit);
+        this.note('Listing changes saved.');
+      } catch (error) {
+        this.note(error instanceof Error ? error.message : 'The listing could not be saved.');
+      } finally {
+        if (submit) submit.disabled = false;
+      }
+    };
     this.reportButton.setAttribute('aria-expanded', 'false');
     this.minimapButton.onclick = () => onViewMap();
     this.shareButton.onclick = () => this.shareProperty(property);
@@ -62,6 +135,42 @@ export class DetailsPanel {
       };
     });
     this.scroller.scrollTop = 0; this.panel.classList.add('is-open'); this.panel.setAttribute('aria-hidden', 'false'); this.closeButton.focus({ preventScroll: true });
+  }
+
+  private fillQuickEdit(property: Property): void {
+    const fields: Record<string, string> = {
+      title: property.title,
+      address: property.address,
+      area: property.area,
+      price: String(property.price),
+      measurements: property.measurements ?? '',
+      status: property.status,
+      description: property.description ?? '',
+      aerialVideoUrl: property.media?.aerialVideoUrl ?? '',
+      walkthroughVideoUrl: property.media?.walkthroughVideoUrl ?? '',
+    };
+    Object.entries(fields).forEach(([name, value]) => {
+      const field = this.quickEditForm.elements.namedItem(name);
+      if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement || field instanceof HTMLSelectElement) field.value = value;
+    });
+    const imageInput = this.quickEditForm.elements.namedItem('images');
+    if (imageInput instanceof HTMLInputElement) imageInput.value = '';
+    const imageCount = property.media?.images?.length ?? 0;
+    qs<HTMLElement>('#quick-edit-image-count').textContent = imageCount ? `${imageCount} saved ${imageCount === 1 ? 'image' : 'images'}. New uploads will be added.` : 'No saved images.';
+  }
+
+  private setEditing(editing: boolean): void {
+    this.scroller.classList.toggle('is-quick-editing', editing);
+    this.quickEditForm.hidden = !editing;
+    this.quickEditButton.hidden = editing || !can(getSession(), 'edit-listing');
+    if (!editing) {
+      this.editPlotButton.classList.remove('is-active');
+      this.editPlotButton.replaceChildren(phosphorIcon('polygon'), document.createTextNode('Edit plot points'));
+      this.editPlotNote.textContent = 'Move existing corners or add a new corner on the map.';
+      this.editedPolygon = undefined;
+    }
+    const title = this.quickEditForm.elements.namedItem('title');
+    if (editing && title instanceof HTMLInputElement) title.focus();
   }
 
   private renderImages(property: Property, onMedia: (request: MediaRequest) => void): void {
@@ -130,8 +239,11 @@ export class DetailsPanel {
   }
 
   setCollapsed(collapsed: boolean): void { this.panel.classList.toggle('is-collapsed', collapsed); this.toggleButton.setAttribute('aria-expanded', String(!collapsed)); this.toggleButton.setAttribute('aria-label', collapsed ? 'Expand lot details' : 'Collapse lot details'); this.scroller.inert = collapsed; }
-  close(): void { if (!this.panel.classList.contains('is-open')) return; this.panel.classList.remove('is-open'); this.panel.setAttribute('aria-hidden', 'true'); this.setCollapsed(false); this.onClose(); }
+  close(): void { if (!this.panel.classList.contains('is-open')) return; this.stopBoundaryEdit(); this.panel.classList.remove('is-open'); this.panel.setAttribute('aria-hidden', 'true'); this.setCollapsed(false); this.onClose(); }
 }
+
+function text(form: FormData, key: string): string { return String(form.get(key) ?? '').trim(); }
+function polygonCenter(points: Property['polygon']): Property['coordinates'] { return [points.reduce((sum, point) => sum + point[0], 0) / points.length, points.reduce((sum, point) => sum + point[1], 0) / points.length]; }
 
 function staticTileUrl([lat, lng]: [number, number], zoom: number): string {
   const n = 2 ** zoom;

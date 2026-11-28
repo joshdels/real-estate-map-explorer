@@ -64,6 +64,24 @@ export async function getCurrentUser(required = false): Promise<DjangoUser | nul
   return (await response.json()) as DjangoUser;
 }
 
+/**
+ * Exchanges the HTTP-only refresh cookie for a fresh access cookie. Returns true
+ * when the server issued a new access token. Used to recover from an expired
+ * access cookie before retrying an authenticated write, so a long editing
+ * session does not silently fail once the short-lived access token lapses.
+ */
+export async function refreshDjangoSession(): Promise<boolean> {
+  try {
+    const response = await fetch(`${apiUrl()}/api/v1/auth/token/refresh/`, {
+      method: "POST",
+      credentials: "include",
+    });
+    return response.ok;
+  } catch {
+    return false;
+  }
+}
+
 export async function logoutFromDjango(): Promise<void> {
   const response = await fetch(`${apiUrl()}/api/v1/auth/logout/`, {
     method: "POST",
