@@ -722,7 +722,15 @@ function propertyCard(property: Property, options: CardOptions): HTMLElement {
 
 function renderAgent(agent?: Agent): void {
   if (!agent) return;
-  qs<HTMLElement>("#agent-card").hidden = false;
+  const card = qs<HTMLElement>("#agent-card");
+  card.hidden = false;
+  const close = qs<HTMLButtonElement>("#agent-close");
+  if (!close.dataset.bound) {
+    close.dataset.bound = "1";
+    close.addEventListener("click", () => {
+      card.hidden = true;
+    });
+  }
   qs("#agent-initials").textContent = agent.initials || "EC";
   qs("#agent-name").textContent = agent.name || "Property specialist";
   qs("#agent-role").textContent = agent.role || "Property Specialist";

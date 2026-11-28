@@ -119,6 +119,7 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
       <button id="show-list-button" type="button" aria-pressed="false"><i className="ph ph-list" aria-hidden="true" /> List</button>
     </div>
     <section id="agent-card" className="agent-card" aria-label="Land specialist" hidden>
+      <button id="agent-close" className="agent-close" type="button" aria-label="Hide specialist contact"><i className="ph ph-x" aria-hidden="true" /></button>
       <div className="agent-heading"><span id="agent-initials" className="avatar" aria-hidden="true"></span><span><strong id="agent-name"></strong><small id="agent-role"></small></span></div>
       <a id="agent-call" className="contact-button contact-call" href="#">
         <i className="ph ph-phone contact-emoji" aria-hidden="true" />

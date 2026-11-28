@@ -182,9 +182,6 @@
     max-width: none;
     padding-inline: 12px 26px;
   }
-  .map-only-shell .maplibregl-ctrl-top-right {
-    top: 62px;
-  }
 }
 
 /* Map-only explorer: let the satellite map show behind the header. A soft top
@@ -223,13 +220,11 @@
    shell background) shows behind the nav in map-only mode. */
 .map-only-shell .map { top: 0; }
 
-/* Map-only: push the zoom controls below the transparent header, and give the
-   white nav text a dark shadow so it stays readable over bright map areas. */
-@media (min-width: 601px) {
-  .map-only-shell .maplibregl-ctrl-top-right {
-    margin-top: 80px;
-  }
-}
+/* Zoom now shares the bottom-right control stack (added in map-controller.ts),
+   so it stacks above the 3D and basemap buttons with MapLibre's own spacing and
+   needs no manual offset at any width. */
+
+/* Give the white nav text a dark shadow so it stays readable over bright map. */
 .map-only-shell .site-header .brand,
 .map-only-shell .site-header .brand small,
 .map-only-shell .site-header .site-nav-link {
@@ -294,3 +289,15 @@
   text-decoration: none;
 }
 .map-menu-panel a:hover { background: var(--color-tint); color: var(--color-brand-dark); }
+
+/* Tighter map header on phones and tablets to free up vertical space. */
+@media (max-width: 900px) {
+  .map-only-shell .site-header { height: 52px; }
+  .map-only-shell .brand-mark { width: 34px; height: 34px; }
+  .map-only-shell .site-header .brand strong { font-size: 0.9rem; }
+  .map-only-shell .map-menu > summary { width: 40px; height: 40px; }
+  .map-only-shell .map-area-filter { top: 56px; }
+  .map-only-shell .map-area-filter select { min-height: 40px; }
+  /* Push the map controls tight into the bottom-right corner. */
+  .map-only-shell .maplibregl-ctrl-bottom-right { margin: 0 8px 8px 0; }
+}

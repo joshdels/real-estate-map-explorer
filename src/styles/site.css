@@ -1853,6 +1853,10 @@ a.property-card-button { text-decoration: none; }
 .home-section-tint { background: var(--color-tint); }
 
 /* ---------- 1. Hero ---------- */
+/* The transparent over-hero header is pulled over the hero with a negative
+   margin. Paint the shell behind it in the hero's dark tone so no light page
+   background shows as a hairline above the header on small screens. */
+.page-shell:has(.home-hero) { background: #0a1226; }
 .home-hero {
   position: relative;
   display: flex;
@@ -2057,7 +2061,7 @@ a.property-card-button { text-decoration: none; }
 /* ---------- 4. Plan (numbered steps) ---------- */
 .home-steps {
   display: grid;
-  gap: 20px;
+  gap: clamp(16px, 2vw, 24px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2067,25 +2071,57 @@ a.property-card-button { text-decoration: none; }
 }
 .home-step {
   position: relative;
-  padding: clamp(28px, 3vw, 36px);
+  overflow: hidden;
+  padding: clamp(28px, 3vw, 38px);
   border: 1px solid var(--color-line);
   border-radius: var(--radius-lg);
   background: var(--color-surface);
-  transition: transform 180ms ease, border-color 180ms ease;
+  box-shadow: 0 1px 2px rgb(20 27 69 / 5%), 0 10px 26px rgb(20 27 69 / 7%);
+  transition: transform 180ms ease, border-color 180ms ease, box-shadow 180ms ease;
 }
-.home-step:hover { transform: translateY(-4px); border-color: var(--color-brand); }
+/* Short brand bar across the top edge ties the three steps together. */
+.home-step::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 4px;
+  background: linear-gradient(90deg, var(--color-brand), var(--color-accent));
+  opacity: 0.85;
+}
+.home-step:hover {
+  transform: translateY(-4px);
+  border-color: var(--color-brand);
+  box-shadow: 0 2px 4px rgb(20 27 69 / 6%), 0 18px 40px rgb(79 87 227 / 16%);
+}
+/* Large faint step numeral in the corner keeps the sequence readable at a glance. */
 .home-step-number {
-  display: inline-grid;
+  position: absolute;
+  top: clamp(16px, 2vw, 22px);
+  right: clamp(18px, 2.4vw, 26px);
+  display: block;
+  color: var(--color-brand);
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  opacity: 0.16;
+}
+/* Icon sits in a soft brand-tinted tile. */
+.home-step-icon {
+  display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 999px;
+  width: 52px;
+  height: 52px;
+  margin: 0 0 18px;
+  border-radius: 15px;
+  background: var(--color-tint);
+  color: var(--color-brand);
+  transition: background 180ms ease, color 180ms ease;
+}
+.home-step:hover .home-step-icon {
   background: var(--color-brand);
   color: #fff;
-  font-size: 1.02rem;
-  font-weight: 800;
 }
-.home-step-icon { display: block; margin: 20px 0 12px; color: var(--color-brand); }
 .home-step-icon svg { width: 26px; height: 26px; }
 .home-step h3 { margin: 0; font-size: 1.22rem; }
 .home-step p { margin: 10px 0 0; color: var(--color-ink-soft); line-height: 1.6; }

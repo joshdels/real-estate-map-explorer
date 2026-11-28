@@ -61,13 +61,15 @@ export class MapController {
       attributionControl: false,
       fadeDuration: 0,
     });
-    this.map.addControl(
-      new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }),
-      "top-right",
-    );
-    // Base imagery switcher and 3D terrain toggle, grouped at the bottom right.
+    // All controls share the bottom-right stack so they never overlap and stay
+    // responsive. MapLibre prepends in bottom corners, so the last added sits on
+    // top: order becomes zoom, then 3D, then the basemap switcher.
     this.map.addControl(new BasemapControl(), "bottom-right");
     this.map.addControl(new TerrainControl(), "bottom-right");
+    this.map.addControl(
+      new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }),
+      "bottom-right",
+    );
     this.readyPromise = new Promise((resolve) => {
       let settled = false;
       const finish = () => {
