@@ -59,6 +59,7 @@ async function start(): Promise<void> {
     current?: ReturnType<typeof setupListingPortal>;
   } = {};
   const map = new MapController();
+  nearby.onFilter = (category) => map.filterRoutes(category);
   nearby.onClose = () => {
     map.hideRoutes();
     const routeButton = document.querySelector<HTMLButtonElement>(".feature-route");
@@ -84,7 +85,6 @@ async function start(): Promise<void> {
   const openDetails = (property: Property) => {
     nearby.close();
     listingPortal.current?.select(property.id);
-    map.focus(property);
     details.open(
       property,
       true,
@@ -119,9 +119,12 @@ async function start(): Promise<void> {
       (points, onChange) => map.startPanoramaEdit(points, onChange),
       () => map.stopPanoramaEdit(),
     );
+    // Fit the lot after the panel is in the DOM so selectionPadding() measures
+    // the real panel width and offsets the camera clear of it.
+    map.focus(property);
   };
   map.onPropertySelect(openDetails);
-  details.onClose = () => { map.clearSelection(); nearby.close(); };
+  details.onClose = () => { map.clearSelection(); map.hideRoutes(); nearby.close(); };
   const query = new URLSearchParams(location.search);
   if (query.get("view") !== "list") listingPortal.current.showMap();
   if (query.has("workspace") || location.pathname === "/list-property") {

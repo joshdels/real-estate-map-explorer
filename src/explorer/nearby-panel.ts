@@ -1,16 +1,16 @@
 import { phosphorIcon, qs } from "@/explorer/dom";
-import { formatDistance, NEARBY_CATEGORIES, type NearbyPlace, type NearbyResult } from "@/lib/nearby";
-
-const CATEGORY_LABEL = new Map(NEARBY_CATEGORIES.map((item) => [item.category, item.label]));
+import { formatDistance, NEARBY_CATEGORIES, type NearbyCategory, type NearbyCategoryMeta, type NearbyPlace, type NearbyResult } from "@/lib/nearby";
 
 export class NearbyPanel {
   onClose: () => void = () => undefined;
+  onFilter: (category: NearbyCategory | null) => void = () => undefined;
   private readonly panel = qs<HTMLElement>("#nearby-map-panel");
   private readonly title = qs<HTMLElement>("#nearby-map-title");
   private readonly status = qs<HTMLElement>("#nearby-map-status");
+  private readonly filters = qs<HTMLElement>("#nearby-map-filters");
   private readonly list = qs<HTMLElement>("#nearby-map-list");
   private places: NearbyPlace[] = [];
-  private source: NearbyResult["source"] = "osm";
+  private activeCategory: NearbyCategory | null = null;
   private onSelect: (place: NearbyPlace) => void = () => undefined;
 
   constructor() {
@@ -22,8 +22,11 @@ export class NearbyPanel {
 
   loading(lotTitle: string): void {
     this.title.textContent = "Nearby routes";
+    this.status.hidden = false;
     this.status.textContent = `Finding places near ${lotTitle} from OpenStreetMap…`;
     this.list.replaceChildren();
+    this.filters.replaceChildren();
+    this.activeCategory = null;
     this.panel.classList.add("is-loading");
     this.panel.classList.remove("has-results");
     this.panel.classList.add("is-open");
@@ -32,14 +35,66 @@ export class NearbyPanel {
 
   show(result: NearbyResult, onSelect: (place: NearbyPlace) => void): void {
     this.places = result.places;
-    this.source = result.source;
     this.onSelect = onSelect;
     this.panel.classList.remove("is-loading");
     this.panel.classList.add("has-results");
-    this.status.textContent = result.source === "osm"
-      ? "OpenStreetMap places. Distances and lines are straight-line estimates."
-      : "OpenStreetMap is unavailable. These are illustrative sample places, not verified amenities.";
-    this.list.replaceChildren(...result.places.map((place) => this.placeButton(place)));
+    if (!result.places.length) {
+      this.status.hidden = false;
+      this.status.textContent = "No nearby places found for this lot.";
+      this.list.replaceChildren();
+      this.filters.replaceChildren();
+      return;
+    }
+    // Hide the status on results; the chips and list speak for themselves and
+    // the OpenStreetMap credit stays at the foot of the panel.
+    this.status.hidden = true;
+    this.status.textContent = "";
+    this.activeCategory = null;
+    this.renderFilters();
+    this.renderList();
+    this.onFilter(null);
+  }
+
+  /** Builds the top chip row (All + each category with a count). */
+  private renderFilters(): void {
+    const chips: HTMLButtonElement[] = [this.chip("All", null, this.places.length)];
+    for (const meta of NEARBY_CATEGORIES) {
+      const count = this.places.filter((place) => place.category === meta.category).length;
+      if (count > 0) chips.push(this.chip(meta.label, meta.category, count, meta.icon));
+    }
+    this.filters.replaceChildren(...chips);
+  }
+
+  private chip(label: string, category: NearbyCategory | null, count: number, icon?: string): HTMLButtonElement {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = category ? `detail-nearby-chip detail-nearby-chip-${category}` : "detail-nearby-chip";
+    button.setAttribute("aria-pressed", this.activeCategory === category ? "true" : "false");
+    if (icon) button.append(phosphorIcon(icon));
+    button.append(document.createTextNode(label));
+    const badge = document.createElement("span");
+    badge.className = "detail-nearby-chip-count";
+    badge.textContent = String(count);
+    button.append(badge);
+    button.addEventListener("click", () => {
+      this.activeCategory = category;
+      this.filters.querySelectorAll<HTMLButtonElement>("button").forEach((item) => {
+        item.setAttribute("aria-pressed", item === button ? "true" : "false");
+      });
+      this.renderList();
+      this.onFilter(category);
+    });
+    return button;
+  }
+
+  /** Renders the grouped list, filtered to the active category when set. */
+  private renderList(): void {
+    const sections = NEARBY_CATEGORIES.map((meta) => ({
+      meta,
+      items: this.places.filter((place) => place.category === meta.category),
+    })).filter((group) => group.items.length > 0
+      && (!this.activeCategory || group.meta.category === this.activeCategory));
+    this.list.replaceChildren(...sections.map((group) => this.groupSection(group.meta, group.items)));
   }
 
   select(place: NearbyPlace): void {
@@ -50,7 +105,6 @@ export class NearbyPanel {
       button.classList.toggle("is-active", active);
       button.setAttribute("aria-current", active ? "true" : "false");
     });
-    this.status.textContent = `${place.name}. ${place.subtype}, ${formatDistance(place.distanceM)} from the lot.${this.source === "osm" ? " OpenStreetMap data." : " Illustrative sample only."}`;
   }
 
   close(): void {
@@ -59,20 +113,41 @@ export class NearbyPanel {
     this.panel.setAttribute("aria-hidden", "true");
   }
 
-  private placeButton(place: NearbyPlace): HTMLButtonElement {
+  private groupSection(meta: NearbyCategoryMeta, items: NearbyPlace[]): HTMLElement {
+    const section = document.createElement("section");
+    section.className = `detail-nearby-group detail-nearby-group-${meta.category}`;
+    section.setAttribute("aria-label", meta.label);
+
+    const head = document.createElement("h3");
+    head.className = "detail-nearby-group-head";
+    const icon = document.createElement("span");
+    icon.className = "detail-nearby-group-icon";
+    icon.append(phosphorIcon(meta.icon));
+    const count = document.createElement("span");
+    count.className = "detail-nearby-group-count";
+    count.textContent = `${items.length} nearby`;
+    head.append(icon, document.createTextNode(meta.label), count);
+
+    const list = document.createElement("div");
+    list.className = "detail-nearby-group-list";
+    list.append(...items.map((place) => this.placeRow(place)));
+
+    section.append(head, list);
+    return section;
+  }
+
+  private placeRow(place: NearbyPlace): HTMLButtonElement {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `nearby-map-item nearby-map-item-${place.category}`;
+    button.className = "detail-nearby-row";
     button.dataset.placeId = place.id;
-    const meta = NEARBY_CATEGORIES.find((item) => item.category === place.category);
-    button.append(phosphorIcon(meta?.icon ?? "map-pin"));
-    const copy = document.createElement("span");
-    const name = document.createElement("strong");
+    const name = document.createElement("span");
+    name.className = "detail-nearby-row-name";
     name.textContent = place.name;
-    const details = document.createElement("small");
-    details.textContent = `${CATEGORY_LABEL.get(place.category) ?? place.subtype} · ${formatDistance(place.distanceM)}`;
-    copy.append(name, details);
-    button.append(copy);
+    const meta = document.createElement("span");
+    meta.className = "detail-nearby-row-meta";
+    meta.textContent = `${formatDistance(place.distanceM)} · ${place.subtype}`;
+    button.append(name, meta);
     button.addEventListener("click", () => {
       this.select(place);
       this.onSelect(place);

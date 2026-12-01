@@ -57,6 +57,31 @@
   box-shadow: 0 8px 22px rgb(14 18 46 / 28%);
 }
 .nearby-popup .maplibregl-popup-tip { display: none; }
+/* Hover card: category icon badge, place name, then distance. */
+.nearby-popup-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  --cat: var(--color-brand);
+}
+.nearby-popup-card-school { --cat: #2f73d8; }
+.nearby-popup-card-transport { --cat: #6f78f0; }
+.nearby-popup-card-dining { --cat: #e0457b; }
+.nearby-popup-card-cafe { --cat: #8a5a2b; }
+.nearby-popup-card-groceries { --cat: #2f9e52; }
+.nearby-popup-card-health { --cat: #e5484d; }
+.nearby-popup-card-finance { --cat: #8a4fd8; }
+.nearby-popup-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cat);
+  color: #fff;
+  font-size: 1rem;
+}
 .nearby-popup-name {
   display: block;
   color: var(--color-ink-strong);
@@ -65,7 +90,7 @@
 }
 .nearby-popup-meta {
   display: block;
-  margin-top: 2px;
+  margin-top: 1px;
   color: var(--color-muted);
   font-size: 0.76rem;
   font-weight: 700;
@@ -74,16 +99,19 @@
 .nearby-pin:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .nearby-pin {
   display: grid;
-  width: 26px;
-  height: 26px;
+  width: 38px;
+  height: 38px;
   place-items: center;
-  border: 2px solid #fff;
+  border: 2.5px solid #fff;
   border-radius: 50%;
   background: var(--color-brand);
   color: #fff;
-  box-shadow: 0 2px 6px rgb(14 18 46 / 35%);
-  font-size: 0.85rem;
+  box-shadow: 0 3px 9px rgb(14 18 46 / 40%);
+  font-size: 1.15rem;
+  transition: transform 120ms ease;
 }
+.nearby-pin:hover,
+.nearby-pin:focus-visible { transform: scale(1.12); z-index: 5; }
 .nearby-pin-school { background: #2f73d8; }
 .nearby-pin-transport { background: #6f78f0; }
 .nearby-pin-dining { background: #e0457b; }

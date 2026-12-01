@@ -11,7 +11,7 @@ import { BasemapControl, TerrainControl } from "@/explorer/map-basemap";
 import { phosphorIcon } from "@/explorer/dom";
 import { formatCompactPrice, formatCompactPriceRange, formatPrice } from "@/lib/listings";
 import { listingPanoramaPoints } from "@/lib/media";
-import { fetchNearbyPlaces, NEARBY_CATEGORIES, type NearbyPlace, type NearbyResult } from "@/lib/nearby";
+import { fetchNearbyPlaces, fetchWalkingRoute, NEARBY_CATEGORIES, type NearbyPlace, type NearbyResult } from "@/lib/nearby";
 import type { ListingBounds } from "@/lib/listings";
 import { isProductionMode } from "@/lib/runtime-mode";
 import type { Coordinate, Dataset, PanoramaPoint, Property } from "@/lib/types";
@@ -169,7 +169,7 @@ export class MapController {
       const content = lotPopup(property);
       const popup = new maplibregl.Popup({
         anchor: "bottom",
-        closeButton: true,
+        closeButton: false,
         closeOnClick: false,
         maxWidth: "320px",
         offset: 18,
@@ -317,7 +317,7 @@ export class MapController {
     this.highlight(property);
     this.map.fitBounds(coordinateBounds(property.polygon), {
       padding: selectionPadding(),
-      maxZoom: 20,
+      maxZoom: 21,
       duration: reducedMotion() ? 0 : 700,
     });
   }
@@ -573,12 +573,28 @@ export class MapController {
       const element = document.createElement("button");
       element.type = "button";
       element.className = `nearby-pin nearby-pin-${place.category}`;
+      element.dataset.category = place.category;
       element.setAttribute("aria-label", `${place.name}, ${place.subtype}`);
       element.append(phosphorIcon(category?.icon ?? "map-pin"));
       element.addEventListener("click", () => {
         onSelect(place);
         this.focusNearby(place);
       });
+      const hoverPopup = new maplibregl.Popup({
+        anchor: "bottom",
+        closeButton: false,
+        closeOnClick: false,
+        offset: 18,
+        className: "nearby-popup",
+      }).setDOMContent(nearbyPopupContent(place, category?.icon ?? "map-pin"));
+      const showHover = () => {
+        if (!hoverPopup.isOpen()) hoverPopup.setLngLat(toLngLat(place.coordinates)).addTo(this.map);
+      };
+      const hideHover = () => hoverPopup.remove();
+      element.addEventListener("pointerenter", showHover);
+      element.addEventListener("pointerleave", hideHover);
+      element.addEventListener("focus", showHover);
+      element.addEventListener("blur", hideHover);
       this.destinationMarkers.push(
         new maplibregl.Marker({ element, anchor: "center" })
           .setLngLat(toLngLat(place.coordinates))
@@ -595,13 +611,68 @@ export class MapController {
       points.push(place.coordinates);
     });
     if (!features.length) return false;
-    this.setSourceData(SOURCE_IDS.routes, featureCollection(features));
+    // Do not draw straight lines on first paint: show the pins immediately and
+    // let each line appear as its road-following route resolves. This avoids the
+    // off-looking straight-line flash before routing completes.
+    this.setSourceData(SOURCE_IDS.routes, featureCollection([]));
     this.map.fitBounds(coordinateBounds(points), {
       padding: selectionPadding(),
       maxZoom: 16,
       duration: reducedMotion() ? 0 : 700,
     });
+    void this.traceRoadRoutes(property, result.places, features, lookup);
     return true;
+  }
+
+  /**
+   * Resolves each route as an OSRM walking route that follows roads and paths,
+   * then draws it. Runs with small concurrency to respect the demo server and
+   * renders each line as it resolves. A route that fails falls back to a direct
+   * line, but only once its attempt completes, never as an initial flash.
+   */
+  private async traceRoadRoutes(
+    property: Property,
+    places: NearbyPlace[],
+    features: Feature[],
+    lookup: AbortController,
+  ): Promise<void> {
+    const concurrency = 4;
+    let index = 0;
+    const done = new Set<number>();
+    const render = () => {
+      if (lookup.signal.aborted || this.routePropertyId !== property.id) return;
+      this.setSourceData(
+        SOURCE_IDS.routes,
+        featureCollection(features.filter((_, i) => done.has(i))),
+      );
+    };
+    const worker = async (): Promise<void> => {
+      while (index < places.length) {
+        const current = index++;
+        if (lookup.signal.aborted || this.routePropertyId !== property.id) return;
+        const line = await fetchWalkingRoute(
+          property.coordinates,
+          places[current].coordinates,
+          lookup.signal,
+        );
+        if (lookup.signal.aborted || this.routePropertyId !== property.id) return;
+        if (line) {
+          // OSRM snaps to the nearest road, so bridge the gaps by anchoring the
+          // path to the lot at one end and the place marker at the other. This
+          // keeps the drawn line visually connected pin to pin.
+          (features[current].geometry as { coordinates: number[][] }).coordinates = [
+            toLngLat(property.coordinates),
+            ...line,
+            toLngLat(places[current].coordinates),
+          ];
+        }
+        // Mark done either way (road on success, direct line on failure) and
+        // draw it now that its route attempt has finished.
+        done.add(current);
+        render();
+      }
+    };
+    await Promise.all(Array.from({ length: concurrency }, worker));
   }
 
   focusNearby(place: NearbyPlace): void {
@@ -611,6 +682,24 @@ export class MapController {
       duration: reducedMotion() ? 0 : 600,
       padding: selectionPadding(),
     });
+  }
+
+  /**
+   * Filters the route pins and lines on the map to one place category, or shows
+   * all when `category` is null. Driven by the nearby panel's filter chips.
+   */
+  filterRoutes(category: NearbyPlace["category"] | null): void {
+    this.destinationMarkers.forEach((marker) => {
+      const element = marker.getElement();
+      const match = !category || element.dataset.category === category;
+      element.style.display = match ? "" : "none";
+    });
+    if (this.map.getLayer("property-routes-line")) {
+      this.map.setFilter(
+        "property-routes-line",
+        category ? ["==", ["get", "category"], category] : null,
+      );
+    }
   }
 
   hideRoutes(): void {
@@ -696,9 +785,21 @@ export class MapController {
       type: "line",
       source: SOURCE_IDS.routes,
       paint: {
-        "line-color": "#0ca6d8",
+        // Colour each route line by its place category, matching the map pins
+        // and the panel chips/icons.
+        "line-color": [
+          "match",
+          ["get", "category"],
+          "school", "#2f73d8",
+          "transport", "#6f78f0",
+          "dining", "#e0457b",
+          "cafe", "#8a5a2b",
+          "groceries", "#2f9e52",
+          "health", "#e5484d",
+          "finance", "#8a4fd8",
+          "#0ca6d8",
+        ],
         "line-width": 4,
-        "line-dasharray": [2, 1.75],
       },
     });
     this.map.addSource(SOURCE_IDS.draft, geoJsonSource());
@@ -854,6 +955,9 @@ function satelliteStyle(): StyleSpecification {
         type: "raster",
         tiles: ["https://tile.openstreetmap.org/{z}/{x}/{y}.png"],
         tileSize: 256,
+        // OSM serves tiles only to z19; cap the source so MapLibre overzooms
+        // (upscales z19 tiles) instead of requesting missing z20–22 tiles.
+        maxzoom: 19,
         attribution: "&copy; OpenStreetMap contributors",
       },
       // Shared elevation data for the 3D terrain toggle.
@@ -962,11 +1066,45 @@ function lotPopup(property: Property): HTMLElement {
   body.className = "lot-popup-body";
   const title = document.createElement("h2");
   title.textContent = property.title;
+  body.append(title);
+
   const price = document.createElement("strong");
   price.className = "lot-popup-price";
-  price.textContent = formatPrice(property);
-  body.append(title, price);
+  price.append(phosphorIcon("tag"), spanText(formatPrice(property)));
+  body.append(price);
+
+  if (property.area) {
+    const area = document.createElement("span");
+    area.className = "lot-popup-area";
+    area.append(phosphorIcon("ruler"), spanText(property.area));
+    body.append(area);
+  }
   card.append(body);
+  return card;
+}
+
+function spanText(text: string): HTMLSpanElement {
+  const span = document.createElement("span");
+  span.textContent = text;
+  return span;
+}
+
+/** Small hover card for a nearby place: category icon, name, then distance. */
+function nearbyPopupContent(place: NearbyPlace, icon: string): HTMLElement {
+  const card = document.createElement("div");
+  card.className = `nearby-popup-card nearby-popup-card-${place.category}`;
+  const glyph = document.createElement("span");
+  glyph.className = "nearby-popup-icon";
+  glyph.append(phosphorIcon(icon));
+  const copy = document.createElement("span");
+  const name = document.createElement("strong");
+  name.className = "nearby-popup-name";
+  name.textContent = place.name;
+  const meta = document.createElement("span");
+  meta.className = "nearby-popup-meta";
+  meta.textContent = formatDistance(place.distanceM);
+  copy.append(name, meta);
+  card.append(glyph, copy);
   return card;
 }
 
@@ -1000,9 +1138,6 @@ function coordinateBounds(points: Coordinate[]): LngLatBoundsLike {
 
 function selectionPadding(): { top: number; right: number; bottom: number; left: number } {
   const panel = document.querySelector<HTMLElement>('#details-panel');
-  const nearbyPanel = document.querySelector<HTMLElement>('#nearby-map-panel.is-open');
-  const panelWidth = panel?.offsetWidth ?? 0;
-  const nearbyWidth = nearbyPanel?.offsetWidth ?? 0;
   const panelHeight = panel?.offsetHeight ?? 0;
   const mobileSheet = matchMedia('(max-width: 900px)').matches
     && !matchMedia('(max-height: 600px) and (orientation: landscape)').matches;
@@ -1014,12 +1149,9 @@ function selectionPadding(): { top: number; right: number; bottom: number; left:
       left: 28,
     };
   }
-  const panelGap = Math.min(panelWidth + 64, Math.round(innerWidth * 0.45));
-  const nearbyGap = nearbyWidth ? Math.min(nearbyWidth + 48, Math.round(innerWidth * 0.32)) : 80;
-  if (document.querySelector('.map-only-shell')) {
-    return { top: 120, right: nearbyGap, bottom: 80, left: panelGap };
-  }
-  return { top: 96, right: panelGap, bottom: 72, left: 72 };
+  // Center the lot in the full map viewport. Panels overlay the map, so the fit
+  // uses symmetric padding and does not offset for panel width.
+  return { top: 96, right: 48, bottom: 56, left: 48 };
 }
 
 function readableEdgeAngle(a: Coordinate, b: Coordinate): number {

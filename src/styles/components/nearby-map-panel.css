@@ -106,6 +106,38 @@
 .nearby-map-credit { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--color-line); color: var(--color-muted); font-size: .64rem; }
 .nearby-map-panel.is-loading .nearby-map-credit { display: none; }
 
+/* Results view: single-column grouped layout from the lot detail page
+   (Schools, Transit, Dining, …), reusing the detail-nearby-group styles, with
+   a category filter chip row on top. */
+.nearby-map-panel.has-results { width: min(380px, calc(100vw - 32px)); }
+.nearby-map-filters {
+  display: none;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-bottom: 14px;
+}
+.nearby-map-panel.has-results .nearby-map-filters { display: flex; }
+.nearby-map-filters .detail-nearby-chip { min-height: 32px; font-size: 0.74rem; }
+.nearby-map-panel.has-results .nearby-map-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+  padding-right: 2px;
+}
+.nearby-map-list .detail-nearby-row {
+  width: 100%;
+  border: 0;
+  border-bottom: 1px solid var(--color-border);
+  border-radius: 0;
+  background: transparent;
+  cursor: pointer;
+  text-align: left;
+}
+.nearby-map-list .detail-nearby-row:hover,
+.nearby-map-list .detail-nearby-row.is-active {
+  background: var(--color-tint);
+}
+
 @keyframes nearby-panel-spin { to { transform: rotate(360deg); } }
 
 @media (max-width: 900px) {

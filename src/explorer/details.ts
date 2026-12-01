@@ -53,8 +53,6 @@ export class DetailsPanel {
     Object.entries(values).forEach(([selector, value]) => { qs<HTMLElement>(selector).textContent = value; });
     qs<HTMLElement>('#collapsed-property-title').textContent = property.title;
     qs<HTMLElement>('#property-utilities').replaceChildren(...Object.entries(property.utilities || {}).map(([name, value]) => row(name, value)));
-    const routes = property.routeLabels?.length ? property.routeLabels : ['No routes configured'];
-    qs<HTMLElement>('#property-routes').replaceChildren(...routes.map((route) => { const item = document.createElement('li'); item.textContent = route; return item; }));
     this.renderImages(property, onMedia);
     this.renderPanorama(property, onMedia);
     qs<HTMLElement>('#property-media').replaceChildren(...mediaActions.flatMap((item) => {

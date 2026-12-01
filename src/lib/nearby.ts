@@ -114,6 +114,9 @@ const OVERPASS_ENDPOINTS = [
   "https://overpass.kumi.systems/api/interpreter",
 ];
 
+/** Client-side cap per Overpass attempt before falling back. */
+const OVERPASS_TIMEOUT_MS = 12_000;
+
 /** How many places to keep per category, nearest first. */
 const PER_CATEGORY = 6;
 /** Search radius in metres. */
@@ -185,25 +188,46 @@ function parseElements(
   return places;
 }
 
+/** Cached entries persist in localStorage for this long before refetching. */
+const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
+
 function cacheKey(coordinates: Coordinate): string {
   return `nearby:osm:${coordinates[0].toFixed(4)},${coordinates[1].toFixed(4)}`;
 }
 
-function readCache(coordinates: Coordinate): NearbyPlace[] | null {
+function readStored<T>(key: string): T | null {
   try {
-    const raw = sessionStorage.getItem(cacheKey(coordinates));
-    return raw ? (JSON.parse(raw) as NearbyPlace[]) : null;
+    const raw = localStorage.getItem(key);
+    if (!raw) return null;
+    const entry = JSON.parse(raw) as { at: number; value: T };
+    if (!entry || Date.now() - entry.at > CACHE_TTL_MS) {
+      localStorage.removeItem(key);
+      return null;
+    }
+    return entry.value;
   } catch {
     return null;
   }
 }
 
-function writeCache(coordinates: Coordinate, places: NearbyPlace[]): void {
+function writeStored<T>(key: string, value: T): void {
   try {
-    sessionStorage.setItem(cacheKey(coordinates), JSON.stringify(places));
+    localStorage.setItem(key, JSON.stringify({ at: Date.now(), value }));
   } catch {
     // Storage may be unavailable (private mode); caching is best-effort.
   }
+}
+
+function readCache(coordinates: Coordinate): NearbyPlace[] | null {
+  return readStored<NearbyPlace[]>(cacheKey(coordinates));
+}
+
+function writeCache(coordinates: Coordinate, places: NearbyPlace[]): void {
+  writeStored(cacheKey(coordinates), places);
+}
+
+function routeCacheKey(from: Coordinate, to: Coordinate): string {
+  return `nearby:route:${from[0].toFixed(4)},${from[1].toFixed(4)}>${to[0].toFixed(4)},${to[1].toFixed(4)}`;
 }
 
 /**
@@ -221,28 +245,88 @@ export async function fetchNearbyPlaces(
   if (cached && cached.length > 0) return { places: cached, source: "osm" };
 
   const body = `data=${encodeURIComponent(overpassQuery(lat, lng))}`;
-  for (const endpoint of OVERPASS_ENDPOINTS) {
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body,
-        signal,
-      });
-      if (!response.ok) continue;
-      const json = (await response.json()) as { elements?: OverpassElement[] };
-      const places = parseElements(json.elements ?? [], property.coordinates);
-      if (places.length > 0) {
-        writeCache(property.coordinates, places);
-        return { places, source: "osm" };
-      }
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      // Try the next endpoint, then fall back to sample data.
-    }
-  }
 
-  return { places: samplePlaces(property), source: "sample" };
+  // Query the mirrors in parallel and take the first that returns places, so a
+  // single slow mirror cannot stall the lookup. Each attempt is time-bounded;
+  // if none succeed within the window we fall back to sample data.
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), OVERPASS_TIMEOUT_MS);
+  const onAbort = () => timeout.abort();
+  signal?.addEventListener("abort", onAbort);
+
+  const attempt = async (endpoint: string): Promise<NearbyPlace[]> => {
+    const response = await fetch(endpoint, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+      signal: timeout.signal,
+    });
+    if (!response.ok) throw new Error(`Overpass ${response.status}`);
+    const json = (await response.json()) as { elements?: OverpassElement[] };
+    const places = parseElements(json.elements ?? [], property.coordinates);
+    if (places.length === 0) throw new Error("No Overpass elements");
+    return places;
+  };
+
+  try {
+    const places = await Promise.any(OVERPASS_ENDPOINTS.map(attempt));
+    writeCache(property.coordinates, places);
+    return { places, source: "osm" };
+  } catch (error) {
+    // The caller aborting (panel closed / new lot) should propagate.
+    if (signal?.aborted) throw error;
+    // Every mirror failed or timed out: show clearly-labelled sample data.
+    return { places: samplePlaces(property), source: "sample" };
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
+  }
+}
+
+// --- Road routing (OSRM public demo, walking profile) ------------------------
+
+const OSRM_ROUTE_URL = "https://router.project-osrm.org/route/v1/foot";
+const OSRM_TIMEOUT_MS = 8_000;
+
+/**
+ * Fetches a walking route that follows roads/paths between two points using the
+ * public OSRM demo server. Returns the route geometry as GeoJSON-order
+ * `[lng, lat]` positions, or `null` on failure so callers keep a straight line.
+ * The demo server is rate limited and unsuitable for production use.
+ */
+export async function fetchWalkingRoute(
+  from: Coordinate,
+  to: Coordinate,
+  signal?: AbortSignal,
+): Promise<[number, number][] | null> {
+  const routeKey = routeCacheKey(from, to);
+  const cachedRoute = readStored<[number, number][]>(routeKey);
+  if (cachedRoute) return cachedRoute;
+
+  const coords = `${from[1]},${from[0]};${to[1]},${to[0]}`;
+  const url = `${OSRM_ROUTE_URL}/${coords}?overview=full&geometries=geojson`;
+  const timeout = new AbortController();
+  const timer = setTimeout(() => timeout.abort(), OSRM_TIMEOUT_MS);
+  const onAbort = () => timeout.abort();
+  signal?.addEventListener("abort", onAbort);
+  try {
+    const response = await fetch(url, { signal: timeout.signal });
+    if (!response.ok) return null;
+    const json = (await response.json()) as {
+      routes?: { geometry?: { coordinates?: [number, number][] } }[];
+    };
+    const line = json.routes?.[0]?.geometry?.coordinates;
+    if (line && line.length > 1) {
+      writeStored(routeKey, line);
+      return line;
+    }
+    return null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", onAbort);
+  }
 }
 
 // --- Illustrative fallback (used only when OSM cannot be reached) -------------

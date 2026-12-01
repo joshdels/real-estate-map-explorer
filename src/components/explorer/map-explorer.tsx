@@ -132,12 +132,12 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
     </section>
     <aside id="nearby-map-panel" className="nearby-map-panel" aria-labelledby="nearby-map-title" aria-hidden="true">
       <header>
-        <div><p>Nearby places</p><h2 id="nearby-map-title">Routes</h2></div>
+        <div><h2 id="nearby-map-title">Routes</h2></div>
         <button id="nearby-map-close" type="button" aria-label="Close nearby places"><i className="ph ph-x" aria-hidden="true" /></button>
       </header>
       <p id="nearby-map-status" className="nearby-map-status" role="status" aria-live="polite"></p>
+      <div id="nearby-map-filters" className="nearby-map-filters" role="group" aria-label="Filter nearby places by category"></div>
       <div id="nearby-map-list" className="nearby-map-list"></div>
-      <p className="nearby-map-credit">Place data © OpenStreetMap contributors</p>
     </aside>
     <aside id="admin-panel" className="admin-panel" aria-labelledby="admin-title" aria-hidden="true">
       <header className="admin-header">
@@ -291,7 +291,6 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         <section className="detail-section"><h2><i className="ph ph-lightning" aria-hidden="true" /> Utilities available</h2><dl id="property-utilities" className="detail-list"></dl></section>
         <section className="detail-section"><h2><i className="ph ph-images" aria-hidden="true" /> Images</h2><div id="property-images" className="property-image-grid"></div><p id="property-images-empty" className="detail-empty" hidden>No images yet.</p></section>
         <section className="detail-section"><h2><i className="ph ph-globe" aria-hidden="true" /> 360° Views</h2><div id="property-panorama-list" className="panorama-list"></div><p id="property-panorama-empty" className="detail-empty" hidden>No 360° views yet.</p></section>
-        <section className="detail-section"><h2><i className="ph ph-path" aria-hidden="true" /> Nearby routes</h2><ul id="property-routes" className="route-list"></ul></section>
         <button id="detail-report" className="detail-action detail-action-report detail-report-action" type="button">
           <i className="ph ph-flag" aria-hidden="true" /> Report this listing
         </button>
