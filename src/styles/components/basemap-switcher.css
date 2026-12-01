@@ -21,7 +21,11 @@
   box-shadow: 0 6px 18px rgb(20 27 69 / 16%);
 }
 .basemap-switcher-toggle .ph { font-size: 18px; color: var(--color-brand); }
-.basemap-switcher-toggle:hover { border-color: var(--color-brand); }
+.maplibregl-ctrl.basemap-switcher .basemap-switcher-toggle:hover {
+  border-color: #fff;
+  background-color: #fff !important;
+  color: var(--color-ink-strong);
+}
 .basemap-switcher-toggle:focus-visible,
 .basemap-switcher-option:focus-visible,
 .basemap-3d-button:focus-visible {

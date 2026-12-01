@@ -1,5 +1,8 @@
 # Smart Property Solutions
 
+Listing media supports ordered photos with buyer-facing titles and coordinate-based 360 view points that buyers can toggle on the lot map.
+The fictional seed includes ordered sample photos and two map-based 360 view points for every lot.
+
 A Next.js App Router + TypeScript application for Philippine land shown on a satellite map. Sellers manage their land, buyers open map markers to see details, and staff review listings and reports.
 
 > Bundled listings, providers, reviews, boundaries, prices, routes, availability, contact details, and media are fictional and unverified. Boundary dimensions are geodesic estimates, not surveys. Administrative outlines are simplified and are not legal boundaries. The role system is a local demo, not authentication.

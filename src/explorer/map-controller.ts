@@ -10,8 +10,11 @@ import { config } from "@/explorer/config";
 import { BasemapControl, TerrainControl } from "@/explorer/map-basemap";
 import { phosphorIcon } from "@/explorer/dom";
 import { formatCompactPrice, formatCompactPriceRange, formatPrice } from "@/lib/listings";
+import { listingPanoramaPoints } from "@/lib/media";
+import { fetchNearbyPlaces, NEARBY_CATEGORIES, type NearbyPlace, type NearbyResult } from "@/lib/nearby";
 import type { ListingBounds } from "@/lib/listings";
-import type { Coordinate, Dataset, DestinationType, Property } from "@/lib/types";
+import { isProductionMode } from "@/lib/runtime-mode";
+import type { Coordinate, Dataset, PanoramaPoint, Property } from "@/lib/types";
 
 const SOURCE_IDS = {
   selection: "property-selection",
@@ -39,7 +42,10 @@ export class MapController {
   private activePopup?: maplibregl.Popup;
   private readonly destinationMarkers: maplibregl.Marker[] = [];
   private readonly measurementMarkers: maplibregl.Marker[] = [];
+  private readonly panoramaMarkers: maplibregl.Marker[] = [];
+  private panoramaPropertyId?: string;
   private readonly boundaryEditMarkers: maplibregl.Marker[] = [];
+  private readonly panoramaEditMarkers: maplibregl.Marker[] = [];
   private boundaryEditPoints: Coordinate[] = [];
   private boundaryEditChange?: (points: Coordinate[]) => void;
   private data!: Dataset;
@@ -47,6 +53,7 @@ export class MapController {
   private peekedId?: string;
   private mapClickHandler?: (point: Coordinate) => void;
   private routePropertyId?: string;
+  private routeLookup?: AbortController;
   private measurementPropertyId?: string;
   private loaded = false;
   private areaFeature?: Feature;
@@ -70,7 +77,7 @@ export class MapController {
     this.map.addControl(new BasemapControl(), "bottom-right");
     this.map.addControl(new TerrainControl(), "bottom-right");
     this.map.addControl(
-      new maplibregl.NavigationControl({ showCompass: true, visualizePitch: true }),
+      new maplibregl.NavigationControl({ showCompass: false, visualizePitch: false }),
       "bottom-right",
     );
     this.readyPromise = new Promise((resolve) => {
@@ -153,9 +160,10 @@ export class MapController {
     this.data = data;
     this.activePopup?.remove();
     this.activePopup = undefined;
+    // A new filtered result set is a new browsing context. Restore any hidden
+    // selected price before rebuilding its marker.
+    this.clearSelection();
     this.clearPropertyMarkers();
-    this.hideMeasurements();
-    this.hideRoutes();
     data.properties.forEach((property) => {
       const element = lotMarker(property);
       const content = lotPopup(property);
@@ -167,31 +175,33 @@ export class MapController {
         offset: 18,
       }).setDOMContent(content);
       let closeTimer: number | undefined;
-      const cancelClose = () => window.clearTimeout(closeTimer);
       const closePreview = () => {
+        window.clearTimeout(closeTimer);
         closeTimer = window.setTimeout(() => {
+          element.classList.remove("lot-label-peek");
           if (this.activePopup === popup) {
             popup.remove();
-            this.clearSelection();
+            this.activePopup = undefined;
           }
         }, 180);
       };
       const showPreview = () => {
-        cancelClose();
-        if (this.mapClickHandler) return;
-        if (this.activePopup && this.activePopup !== popup) {
-          this.activePopup.remove();
-        }
+        window.clearTimeout(closeTimer);
+        if (this.mapClickHandler || this.selectedProperty?.id === property.id) return;
+        if (this.activePopup && this.activePopup !== popup) this.activePopup.remove();
         this.activePopup = popup;
-        this.highlight(property);
-        if (!popup.isOpen()) {
-          popup.setLngLat(toLngLat(property.coordinates)).addTo(this.map);
-        }
+        element.classList.add("lot-label-peek");
+        if (!popup.isOpen()) popup.setLngLat(toLngLat(property.coordinates)).addTo(this.map);
       };
       const showDetails = () => {
-        cancelClose();
-        popup.remove();
-        if (this.activePopup === popup) this.activePopup = undefined;
+        window.clearTimeout(closeTimer);
+        element.classList.remove("lot-label-peek");
+        // Keep the hover preview visible during the camera move, then remove it
+        // once the map reaches the close lot view.
+        this.map.once("moveend", () => {
+          popup.remove();
+          if (this.activePopup === popup) this.activePopup = undefined;
+        });
         this.propertySelectHandler?.(property);
       };
       element.addEventListener("pointerenter", showPreview);
@@ -199,7 +209,9 @@ export class MapController {
       element.addEventListener("focus", showPreview);
       element.addEventListener("blur", closePreview);
       element.addEventListener("click", (event) => {
-        event.stopPropagation();
+        // Prevent Marker#setPopup from also opening its floating preview. A lot
+        // click has one outcome: focus it and open the full details panel.
+        event.stopImmediatePropagation();
         if (this.mapClickHandler) {
           return;
         }
@@ -212,7 +224,7 @@ export class MapController {
           showDetails();
         }
       });
-      content.addEventListener("pointerenter", cancelClose);
+      content.addEventListener("pointerenter", () => window.clearTimeout(closeTimer));
       content.addEventListener("pointerleave", closePreview);
       // Built but not added here: updateClusters() adds each pin only when it is
       // not swallowed by a cluster at the current zoom.
@@ -304,11 +316,8 @@ export class MapController {
   focus(property: Property): void {
     this.highlight(property);
     this.map.fitBounds(coordinateBounds(property.polygon), {
-      padding:
-        innerWidth > 900
-          ? { top: 60, right: 60, bottom: 60, left: 60 }
-          : { top: 30, right: 30, bottom: 260, left: 30 },
-      maxZoom: 18,
+      padding: selectionPadding(),
+      maxZoom: 20,
       duration: reducedMotion() ? 0 : 700,
     });
   }
@@ -355,6 +364,7 @@ export class MapController {
   clearSelection(): void {
     this.hideMeasurements();
     this.hideRoutes();
+    this.hidePanoramas();
     if (this.selectedProperty)
       this.markers
         .get(this.selectedProperty.id)
@@ -480,6 +490,40 @@ export class MapController {
     this.clearDraft();
   }
 
+  startPanoramaEdit(points: PanoramaPoint[], onChange: (points: PanoramaPoint[]) => void): void {
+    this.stopPanoramaEdit();
+    const draft = points.map((point) => ({ ...point, coordinates: [...point.coordinates] as Coordinate }));
+    const render = () => {
+      this.panoramaEditMarkers.splice(0).forEach((marker) => marker.remove());
+      draft.forEach((point, index) => {
+        const handle = document.createElement("button");
+        handle.type = "button";
+        handle.className = "panorama-edit-point";
+        handle.setAttribute("aria-label", `Move 360 view ${index + 1}`);
+        const marker = new maplibregl.Marker({ element: handle, anchor: "center", draggable: true })
+          .setLngLat(toLngLat(point.coordinates))
+          .addTo(this.map);
+        marker.on("dragend", () => {
+          const position = marker.getLngLat();
+          draft[index] = { ...draft[index], coordinates: [position.lat, position.lng] };
+          onChange(draft.map((item) => ({ ...item, coordinates: [...item.coordinates] as Coordinate })));
+        });
+        this.panoramaEditMarkers.push(marker);
+      });
+    };
+    render();
+    this.setClickMode((coordinates) => {
+      draft.push({ id: crypto.randomUUID(), coordinates, title: "", url: "" });
+      render();
+      onChange(draft.map((item) => ({ ...item, coordinates: [...item.coordinates] as Coordinate })));
+    }, "Click the map to add a 360 view point");
+  }
+
+  stopPanoramaEdit(): void {
+    this.panoramaEditMarkers.splice(0).forEach((marker) => marker.remove());
+    this.setClickMode(null);
+  }
+
   private renderBoundaryEditMarkers(): void {
     this.boundaryEditMarkers.splice(0).forEach((marker) => marker.remove());
     this.boundaryEditPoints.forEach((point, index) => {
@@ -501,54 +545,77 @@ export class MapController {
     });
   }
 
-  toggleRoutes(property: Property): boolean {
+  async toggleRoutes(
+    property: Property,
+    onLoaded: (result: NearbyResult) => void,
+    onSelect: (place: NearbyPlace) => void,
+  ): Promise<boolean> {
     if (this.routePropertyId === property.id) {
       this.hideRoutes();
       return false;
     }
     this.hideRoutes();
+    this.routePropertyId = property.id;
+    const lookup = new AbortController();
+    this.routeLookup = lookup;
+    const result = await fetchNearbyPlaces(property, lookup.signal).catch(() => undefined);
+    if (!result || lookup.signal.aborted || this.routePropertyId !== property.id) return false;
+    if (isProductionMode && result.source === "sample") {
+      this.hideRoutes();
+      onLoaded({ places: [], source: "sample" });
+      return false;
+    }
+    onLoaded(result);
     const features: Feature[] = [];
     const points = [property.coordinates];
-    this.data.routes
-      .filter((route) => route.propertyId === property.id)
-      .forEach((route) => {
-        const destination = this.data.destinations.find(
-          (item) => item.id === route.destinationId,
-        );
-        if (!destination) return;
-        const element = destinationMarker(destination.type, destination.name);
-        this.destinationMarkers.push(
-          new maplibregl.Marker({ element, anchor: "center" })
-            .setLngLat(toLngLat(destination.coordinates))
-            .setPopup(
-              new maplibregl.Popup({ offset: 22 }).setText(destination.name),
-            )
-            .addTo(this.map),
-        );
-        features.push({
-          type: "Feature",
-          properties: {},
-          geometry: {
-            type: "LineString",
-            coordinates: [property.coordinates, destination.coordinates].map(
-              toLngLat,
-            ),
-          },
-        });
-        points.push(destination.coordinates);
+    result.places.forEach((place) => {
+      const category = NEARBY_CATEGORIES.find((item) => item.category === place.category);
+      const element = document.createElement("button");
+      element.type = "button";
+      element.className = `nearby-pin nearby-pin-${place.category}`;
+      element.setAttribute("aria-label", `${place.name}, ${place.subtype}`);
+      element.append(phosphorIcon(category?.icon ?? "map-pin"));
+      element.addEventListener("click", () => {
+        onSelect(place);
+        this.focusNearby(place);
       });
+      this.destinationMarkers.push(
+        new maplibregl.Marker({ element, anchor: "center" })
+          .setLngLat(toLngLat(place.coordinates))
+          .addTo(this.map),
+      );
+      features.push({
+        type: "Feature",
+        properties: { category: place.category },
+        geometry: {
+          type: "LineString",
+          coordinates: [property.coordinates, place.coordinates].map(toLngLat),
+        },
+      });
+      points.push(place.coordinates);
+    });
     if (!features.length) return false;
     this.setSourceData(SOURCE_IDS.routes, featureCollection(features));
-    this.routePropertyId = property.id;
     this.map.fitBounds(coordinateBounds(points), {
-      padding: 80,
+      padding: selectionPadding(),
       maxZoom: 16,
       duration: reducedMotion() ? 0 : 700,
     });
     return true;
   }
 
+  focusNearby(place: NearbyPlace): void {
+    this.map.easeTo({
+      center: toLngLat(place.coordinates),
+      zoom: Math.max(this.map.getZoom(), 16),
+      duration: reducedMotion() ? 0 : 600,
+      padding: selectionPadding(),
+    });
+  }
+
   hideRoutes(): void {
+    this.routeLookup?.abort();
+    this.routeLookup = undefined;
     this.destinationMarkers.splice(0).forEach((marker) => marker.remove());
     this.setSourceData(SOURCE_IDS.routes, featureCollection([]));
     this.routePropertyId = undefined;
@@ -568,6 +635,32 @@ export class MapController {
   hideMeasurements(): void {
     this.measurementMarkers.splice(0).forEach((marker) => marker.remove());
     this.measurementPropertyId = undefined;
+  }
+
+  togglePanoramas(property: Property, onOpen: (title: string, url: string) => void): boolean {
+    if (this.panoramaPropertyId === property.id) {
+      this.hidePanoramas();
+      return false;
+    }
+    this.hidePanoramas();
+    const points = listingPanoramaPoints(property);
+    points.forEach((point) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "panorama-point";
+      button.setAttribute("aria-label", `Open ${point.title}`);
+      button.append(phosphorIcon("cube-focus"));
+      button.addEventListener("click", () => onOpen(point.title, point.url));
+      this.panoramaMarkers.push(new maplibregl.Marker({ element: button, anchor: "center" }).setLngLat(toLngLat(point.coordinates)).addTo(this.map));
+    });
+    if (!points.length) return false;
+    this.panoramaPropertyId = property.id;
+    return true;
+  }
+
+  hidePanoramas(): void {
+    this.panoramaMarkers.splice(0).forEach((marker) => marker.remove());
+    this.panoramaPropertyId = undefined;
   }
 
   private addOverlaySources(): void {
@@ -654,6 +747,14 @@ export class MapController {
       paint: { "circle-radius": 0, "circle-opacity": 0 },
     });
     this.map.on("render", () => this.updateClusters());
+    this.map.on("moveend", () => {
+      const selectedId = this.selectedProperty?.id;
+      if (selectedId && !this.markersOnScreen.has(`p${selectedId}`)) {
+        // Once the selected lot folds into a zoomed-out cluster, its individual
+        // hidden price state is no longer useful. Restore it for the next view.
+        this.clearSelection();
+      }
+    });
   }
 
   private syncSelection(): void {
@@ -712,14 +813,6 @@ export class MapController {
         labelMarker(point, String(index + 1), "measurement-vertex", this.map),
       );
     });
-    this.measurementMarkers.push(
-      labelMarker(
-        orientationPoint(points),
-        "N ↑",
-        "measurement-orientation",
-        this.map,
-      ),
-    );
   }
 
   private hint(message?: string): void {
@@ -749,6 +842,7 @@ function satelliteStyle(): StyleSpecification {
         tiles: [config.roadsUrl],
         tileSize: 256,
         attribution: config.attribution,
+        maxzoom: config.maxNativeZoom,
       },
       "google-hybrid": {
         type: "raster",
@@ -775,11 +869,11 @@ function satelliteStyle(): StyleSpecification {
     layers: [
       // Basemaps: one visible at a time, toggled by BasemapControl. Keep these
       // first so the overlay layers (area, selection, routes) stay on top.
-      { id: "satellite", type: "raster", source: "satellite" },
+      { id: "satellite", type: "raster", source: "satellite", paint: { "raster-resampling": "linear", "raster-fade-duration": 0 } },
       { id: "google-hybrid", type: "raster", source: "google-hybrid", layout: { visibility: "none" } },
       { id: "osm", type: "raster", source: "osm", layout: { visibility: "none" } },
       // The Esri road labels sit on top of the imagery and only show with it.
-      { id: "roads", type: "raster", source: "roads", paint: { "raster-fade-duration": 0 } },
+      { id: "roads", type: "raster", source: "roads", paint: { "raster-resampling": "linear", "raster-fade-duration": 0 } },
     ],
   };
 }
@@ -853,13 +947,13 @@ function lotPopup(property: Property): HTMLElement {
 
   // Always show a lot image. Fall back to the shared aerial plan when a listing
   // has no media of its own, so every popup reads as a card like the list view.
-  const images = property.media?.images?.filter(Boolean) ?? [];
+  const images = property.media?.images ?? [];
   const figure = document.createElement("div");
   figure.className = "lot-popup-media";
   const image = document.createElement("img");
   image.className = "lot-popup-image";
-  image.src = images[0] ?? "/images/sample-aerial-lot-plan.webp";
-  image.alt = "";
+  image.src = images[0]?.url ?? "/images/sample-aerial-lot-plan.webp";
+  image.alt = images[0]?.title ?? "";
   image.loading = "lazy";
   figure.append(image);
   card.append(figure);
@@ -874,19 +968,6 @@ function lotPopup(property: Property): HTMLElement {
   body.append(title, price);
   card.append(body);
   return card;
-}
-
-function destinationMarker(type: DestinationType, name: string): HTMLElement {
-  const icons: Record<DestinationType, string> = {
-    school: "graduation-cap",
-    bank: "bank",
-    store: "storefront",
-    landmark: "map-pin",
-  };
-  const element = phosphorIcon(icons[type], "destination-icon");
-  element.title = name;
-  element.setAttribute("aria-label", name);
-  return element;
 }
 
 function labelMarker(
@@ -917,14 +998,28 @@ function coordinateBounds(points: Coordinate[]): LngLatBoundsLike {
   return bounds;
 }
 
-function orientationPoint(points: Coordinate[]): Coordinate {
-  const latitudes = points.map(([latitude]) => latitude);
-  const longitudes = points.map(([, longitude]) => longitude);
-  const latitudeSpan = Math.max(...latitudes) - Math.min(...latitudes);
-  return [
-    Math.max(...latitudes) + Math.max(latitudeSpan * 0.12, 0.00002),
-    Math.min(...longitudes),
-  ];
+function selectionPadding(): { top: number; right: number; bottom: number; left: number } {
+  const panel = document.querySelector<HTMLElement>('#details-panel');
+  const nearbyPanel = document.querySelector<HTMLElement>('#nearby-map-panel.is-open');
+  const panelWidth = panel?.offsetWidth ?? 0;
+  const nearbyWidth = nearbyPanel?.offsetWidth ?? 0;
+  const panelHeight = panel?.offsetHeight ?? 0;
+  const mobileSheet = matchMedia('(max-width: 900px)').matches
+    && !matchMedia('(max-height: 600px) and (orientation: landscape)').matches;
+  if (mobileSheet) {
+    return {
+      top: 104,
+      right: 28,
+      bottom: Math.min(panelHeight + 36, Math.round(innerHeight * 0.72)),
+      left: 28,
+    };
+  }
+  const panelGap = Math.min(panelWidth + 64, Math.round(innerWidth * 0.45));
+  const nearbyGap = nearbyWidth ? Math.min(nearbyWidth + 48, Math.round(innerWidth * 0.32)) : 80;
+  if (document.querySelector('.map-only-shell')) {
+    return { top: 120, right: nearbyGap, bottom: 80, left: panelGap };
+  }
+  return { top: 96, right: panelGap, bottom: 72, left: 72 };
 }
 
 function readableEdgeAngle(a: Coordinate, b: Coordinate): number {

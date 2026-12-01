@@ -130,6 +130,15 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         <span>Visit Page</span>
       </a>
     </section>
+    <aside id="nearby-map-panel" className="nearby-map-panel" aria-labelledby="nearby-map-title" aria-hidden="true">
+      <header>
+        <div><p>Nearby places</p><h2 id="nearby-map-title">Routes</h2></div>
+        <button id="nearby-map-close" type="button" aria-label="Close nearby places"><i className="ph ph-x" aria-hidden="true" /></button>
+      </header>
+      <p id="nearby-map-status" className="nearby-map-status" role="status" aria-live="polite"></p>
+      <div id="nearby-map-list" className="nearby-map-list"></div>
+      <p className="nearby-map-credit">Place data © OpenStreetMap contributors</p>
+    </aside>
     <aside id="admin-panel" className="admin-panel" aria-labelledby="admin-title" aria-hidden="true">
       <header className="admin-header">
         <div><h1 id="admin-title">Lot plan listing workspace</h1><p>Add land details, photos, and an approximate map boundary</p></div>
@@ -162,10 +171,12 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
             <label>Status<select name="status"><option>Available</option><option>Reserved</option><option>Sold</option></select></label>
             <label>Description<textarea name="description" rows={4} placeholder="Road access, utilities, terrain, and development potential"></textarea></label>
             <fieldset><legend>Land media</legend>
-              <label>360° panorama image URL<input name="panoramaUrl" type="url" placeholder="https://example.com/panorama.jpg" /></label>
+              <div id="new-360-list" className="panorama-edit-list"></div>
+              <button id="add-new-360-point" className="outline-button" type="button"><i className="ph ph-map-pin-plus" aria-hidden="true" /> Add 360 view on map</button>
+              <p className="form-help">Click the button, then click the map to place one or more white circles.</p>
               <label>Drone / aerial video URL<input name="aerialVideoUrl" type="url" placeholder="YouTube or direct video URL" /></label>
               <label>Site walkthrough video URL<input name="walkthroughVideoUrl" type="url" placeholder="YouTube or direct video URL" /></label>
-              <label>Lot image URLs<textarea name="images" rows={5} placeholder={"https://example.com/road-frontage.jpg\nhttps://example.com/lot-view.jpg"}></textarea></label>
+              <label>Photos in display order<textarea name="images" rows={5} placeholder={"Road frontage | https://example.com/road-frontage.jpg\nLot view | https://example.com/lot-view.jpg"}></textarea></label>
             </fieldset>
             <label className="authority-confirmation"><input name="authorityConfirmed" type="checkbox" required /><span>I am the owner or have permission to advertise this land, and the information I supplied is accurate to the best of my knowledge.</span></label>
             <button className="save-button" type="submit">Submit lot listing</button>
@@ -232,16 +243,30 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
             <label>Area<input name="area" required maxLength={80} /></label>
             <label>Price<input name="price" required type="number" min="0" step="1" inputMode="numeric" /></label>
           </div>
-          <label>Measurements<input name="measurements" maxLength={160} /></label>
           <label>Status<select name="status" required><option value="Available">Available</option><option value="Reserved">Reserved</option><option value="Sold">Sold</option></select></label>
           <label>Description<textarea name="description" rows={5} maxLength={1200} /></label>
-          <fieldset className="quick-edit-media">
-            <legend>Listing media</legend>
-            <label>Property images<input name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
-            <p id="quick-edit-image-count">No saved images.</p>
-            <label>Drone video link<input name="aerialVideoUrl" type="url" inputMode="url" placeholder="https://..." /></label>
-            <label>Gimbal walkthrough link<input name="walkthroughVideoUrl" type="url" inputMode="url" placeholder="https://..." /></label>
-          </fieldset>
+          <div className="quick-edit-media-group" aria-label="Listing photos and views">
+            <fieldset className="quick-edit-media-card">
+              <legend>Manage photos</legend>
+              <div id="quick-edit-photo-list" className="photo-edit-list"></div>
+              <label className="photo-upload">Add photos<input name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
+              <p id="quick-edit-image-count">No saved images.</p>
+            </fieldset>
+            <fieldset className="quick-edit-media-card">
+              <legend>Manage 360 views</legend>
+              <div className="panorama-edit-list" id="quick-edit-360-list"></div>
+              <button id="add-360-point" className="outline-button" type="button"><i className="ph ph-map-pin-plus" aria-hidden="true" /> Add 360 view on map</button>
+              <p id="quick-edit-360-note">Click the button, then click the map to place one or more white circles.</p>
+            </fieldset>
+            <fieldset className="quick-edit-media-card">
+              <legend>Drone video</legend>
+              <label>Drone video link<input name="aerialVideoUrl" type="url" inputMode="url" placeholder="https://..." /></label>
+            </fieldset>
+            <fieldset className="quick-edit-media-card">
+              <legend>Walkthrough</legend>
+              <label>Walkthrough link<input name="walkthroughVideoUrl" type="url" inputMode="url" placeholder="https://..." /></label>
+            </fieldset>
+          </div>
           <div className="quick-edit-boundary">
             <button id="edit-plot-points" className="outline-button" type="button"><i className="ph ph-polygon" aria-hidden="true" /> Edit plot points</button>
             <p id="edit-plot-note">Move existing corners or add a new corner on the map.</p>
@@ -253,7 +278,7 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         </form>
         <dl className="property-facts">
           <div><dt>Area</dt><dd id="property-area"></dd></div><div><dt>Price</dt><dd id="property-price"></dd></div>
-          <div><dt>Measurements</dt><dd id="property-measurements"></dd></div><div><dt>Status</dt><dd><span id="property-status" className="status-pill"></span></dd></div>
+          <div><dt>Status</dt><dd><span id="property-status" className="status-pill"></span></dd></div>
         </dl>
         <div id="property-media" className="feature-grid" aria-label="Lot tools"></div>
         <div className="detail-actions">
@@ -267,14 +292,6 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         <section className="detail-section"><h2><i className="ph ph-images" aria-hidden="true" /> Images</h2><div id="property-images" className="property-image-grid"></div><p id="property-images-empty" className="detail-empty" hidden>No images yet.</p></section>
         <section className="detail-section"><h2><i className="ph ph-globe" aria-hidden="true" /> 360° Views</h2><div id="property-panorama-list" className="panorama-list"></div><p id="property-panorama-empty" className="detail-empty" hidden>No 360° views yet.</p></section>
         <section className="detail-section"><h2><i className="ph ph-path" aria-hidden="true" /> Nearby routes</h2><ul id="property-routes" className="route-list"></ul></section>
-        <section className="detail-section">
-          <h2><i className="ph ph-map-pin" aria-hidden="true" /> Location</h2>
-          <button id="property-minimap" className="property-minimap" type="button" aria-label="Open this lot on the full map">
-            <img id="property-minimap-image" alt="" loading="lazy" />
-            <i className="ph ph-map-pin property-minimap-pin" aria-hidden="true" />
-            <span className="property-minimap-caption">Approximate location — tap to open the full map.</span>
-          </button>
-        </section>
         <button id="detail-report" className="detail-action detail-action-report detail-report-action" type="button">
           <i className="ph ph-flag" aria-hidden="true" /> Report this listing
         </button>

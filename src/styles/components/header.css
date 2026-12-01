@@ -222,7 +222,11 @@
 
 /* Extend the map canvas up under the transparent header so the map (not the
    shell background) shows behind the nav in map-only mode. */
-.map-only-shell .map { top: 0; }
+.map-only-shell .map {
+  /* Cover the thin shell seam that can appear above MapLibre at scaled desktop
+     display settings. The extra height stays outside the visible viewport. */
+  top: -16px;
+}
 
 /* Zoom now shares the bottom-right control stack (added in map-controller.ts),
    so it stacks above the 3D and basemap buttons with MapLibre's own spacing and
@@ -267,7 +271,11 @@
   list-style: none;
 }
 .map-menu > summary::-webkit-details-marker { display: none; }
-.map-menu > summary:hover { border-color: #fff; background: rgb(255 255 255 / 18%); }
+.map-menu > summary:hover {
+  border-color: #fff;
+  background: rgb(255 255 255 / 18%);
+  color: #fff;
+}
 .map-menu[open] > summary { border-color: #fff; background: rgb(255 255 255 / 18%); }
 .map-menu-panel {
   position: absolute;

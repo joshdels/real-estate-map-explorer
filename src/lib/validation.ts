@@ -6,6 +6,7 @@ import type {
   Provider,
   ProviderReview,
   PropertyMedia,
+  PropertyImage,
 } from "@/lib/types";
 
 const PURPOSES = ["sale", "rent"] as const;
@@ -21,13 +22,11 @@ function oneOf<T extends string>(
 ): T {
   return allowed.includes(value as T) ? (value as T) : fallback;
 }
-
 function isoDate(value: unknown): string | undefined {
   if (typeof value !== "string" || Number.isNaN(Date.parse(value)))
     return undefined;
   return new Date(value).toISOString();
 }
-
 function cleanText(value: unknown, maxLength: number): string {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
@@ -153,8 +152,32 @@ function sanitizeMedia(value: unknown): PropertyMedia {
   ] as const) {
     if (validMediaUrl(input[key])) result[key] = String(input[key]);
   }
-  if (Array.isArray(input.images))
-    result.images = input.images.filter(validMediaUrl);
+  if (Array.isArray(input.images)) {
+    result.images = input.images.flatMap((item, index) => {
+      if (validMediaUrl(item)) return [{ url: item, title: `Photo ${index + 1}`, order: index + 1 }];
+      if (!item || typeof item !== "object") return [];
+      const photo = item as Record<string, unknown>;
+      if (!validMediaUrl(photo.url)) return [];
+      return [{
+        url: String(photo.url),
+        title: cleanText(photo.title, 100) || `Photo ${index + 1}`,
+        order: typeof photo.order === "number" && Number.isFinite(photo.order) ? photo.order : index + 1,
+      }];
+    }).sort((a, b) => a.order - b.order);
+  }
+  if (Array.isArray(input.panoramaPoints)) {
+    result.panoramaPoints = input.panoramaPoints.flatMap((item, index) => {
+      if (!item || typeof item !== "object") return [];
+      const point = item as Record<string, unknown>;
+      if (!validPoint(point.coordinates) || !validMediaUrl(point.url)) return [];
+      return [{
+        id: cleanText(point.id, 80) || `view-${index + 1}`,
+        coordinates: point.coordinates,
+        url: String(point.url),
+        title: cleanText(point.title, 100) || `360 view ${index + 1}`,
+      }];
+    });
+  }
   return result;
 }
 
@@ -228,9 +251,14 @@ export function validateDataset(value: unknown): Dataset {
   return data;
 }
 
-export function parseImageUrls(value: FormDataEntryValue | null): string[] {
+export function parseImageUrls(value: FormDataEntryValue | null): PropertyImage[] {
   return String(value ?? "")
-    .split(/[\n,]/)
+    .split(/\n/)
     .map((item) => item.trim())
-    .filter(validHttpUrl);
+    .flatMap((item, index) => {
+      const [first, second] = item.split("|").map((part) => part.trim());
+      const url = second && validHttpUrl(second) ? second : first;
+      if (!validHttpUrl(url)) return [];
+      return [{ url, title: second ? first.slice(0, 100) : `Photo ${index + 1}`, order: index + 1 }];
+    });
 }

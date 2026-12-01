@@ -4,6 +4,7 @@ import { DetailsPanel } from "@/explorer/details";
 import { phosphorIcon, qs } from "@/explorer/dom";
 import { MapController } from "@/explorer/map-controller";
 import { MediaViewer } from "@/explorer/media-viewer";
+import { NearbyPanel } from "@/explorer/nearby-panel";
 import { createRepository } from "@/lib/repositories/factory";
 import { PropertyStore } from "@/lib/store";
 import { can, getSession } from "@/lib/session";
@@ -53,10 +54,17 @@ async function start(): Promise<void> {
   renderAgent(store.snapshot().agent);
   const details = new DetailsPanel();
   const media = new MediaViewer();
+  const nearby = new NearbyPanel();
   const listingPortal: {
     current?: ReturnType<typeof setupListingPortal>;
   } = {};
   const map = new MapController();
+  nearby.onClose = () => {
+    map.hideRoutes();
+    const routeButton = document.querySelector<HTMLButtonElement>(".feature-route");
+    routeButton?.classList.remove("is-active");
+    routeButton?.setAttribute("aria-pressed", "false");
+  };
   const admin = new AdminConsole(
     store,
     map,
@@ -74,14 +82,25 @@ async function start(): Promise<void> {
       void store.reportListing(property.id, reason, property.title),
   );
   const openDetails = (property: Property) => {
+    nearby.close();
     listingPortal.current?.select(property.id);
     map.focus(property);
     details.open(
       property,
-      () => map.toggleRoutes(property),
+      true,
+      async () => {
+        nearby.loading(property.title);
+        const active = await map.toggleRoutes(
+          property,
+          (result) => nearby.show(result, (place) => map.focusNearby(place)),
+          (place) => nearby.select(place),
+        );
+        if (!active) nearby.close();
+        return active;
+      },
       () => map.toggleMeasurements(property),
+      () => map.togglePanoramas(property, (title, url) => media.open({ title, type: 'panorama', url, isExample: property.id.startsWith('property-') })),
       (request) => media.open(request),
-      () => map.focus(property),
       (selected, reason) => void store.reportListing(selected.id, reason, selected.title),
       async (selected, patch) => {
         const session = getSession();
@@ -97,10 +116,12 @@ async function start(): Promise<void> {
       },
       (points, onChange) => map.startBoundaryEdit(points, onChange),
       () => map.stopBoundaryEdit(),
+      (points, onChange) => map.startPanoramaEdit(points, onChange),
+      () => map.stopPanoramaEdit(),
     );
   };
   map.onPropertySelect(openDetails);
-  details.onClose = () => map.clearSelection();
+  details.onClose = () => { map.clearSelection(); nearby.close(); };
   const query = new URLSearchParams(location.search);
   if (query.get("view") !== "list") listingPortal.current.showMap();
   if (query.has("workspace") || location.pathname === "/list-property") {
@@ -662,7 +683,7 @@ function propertyCard(property: Property, options: CardOptions): HTMLElement {
   link.setAttribute("aria-label", `View details for ${property.title}`);
 
   const media = el("span", "property-card-media");
-  const imageUrl = property.media?.images?.[0] ?? "/images/sample-aerial-lot-plan.webp";
+  const imageUrl = property.media?.images?.[0]?.url ?? "/images/sample-aerial-lot-plan.webp";
   const image = document.createElement("img");
   image.src = imageUrl;
   image.alt = "";

@@ -84,14 +84,14 @@ export function ListingCard({
   provider?: Provider;
   rating?: ProviderRating;
 }) {
-  const image = property.media?.images?.[0] ?? (isProductionMode ? "" : "/images/sample-aerial-lot-plan.webp");
+  const image = property.media?.images?.[0] ?? (isProductionMode ? undefined : { url: "/images/sample-aerial-lot-plan.webp", title: "", order: 1 });
   return (
     <article className="property-card listing-card">
       <Link className="property-card-button" href={`/property/${encodeURIComponent(property.id)}`}>
         <span className="property-card-media">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt="" loading="lazy" />
+            <img src={image.url} alt={image.title} loading="lazy" />
           ) : null}
           <span className={`card-status status-${property.status.toLowerCase()}`}>{property.status}</span>
         </span>

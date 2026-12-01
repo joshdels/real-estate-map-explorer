@@ -53,7 +53,7 @@ export function PropertyView({ id }: { id: string }) {
     ? suppliedImages
     : isProductionMode
       ? []
-      : ["/images/sample-aerial-lot-plan.webp"];
+      : [{ url: "/images/sample-aerial-lot-plan.webp", title: property.title, order: 1 }];
   const mapHref = `/?property=${encodeURIComponent(property.id)}`;
   const utilities = Object.entries(property.utilities ?? {});
   const provider = data.providers.find((item) => item.id === property.providerId);
@@ -132,12 +132,12 @@ export function PropertyView({ id }: { id: string }) {
           {images.length > 0 ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="detail-gallery-main" src={images[0]} alt={property.title} />
+              <img className="detail-gallery-main" src={images[0].url} alt={images[0].title || property.title} />
               {images.length > 1 ? (
                 <div className="detail-gallery-thumbs">
-                  {images.slice(1, 5).map((src) => (
+                  {images.slice(1, 5).map((photo) => (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img key={src} src={src} alt="" loading="lazy" />
+                    <img key={photo.url} src={photo.url} alt={photo.title} loading="lazy" />
                   ))}
                 </div>
               ) : null}

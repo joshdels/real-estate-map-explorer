@@ -175,7 +175,7 @@ export function listingGraph(
 ): JsonLd {
   const url = absoluteUrl(`/property/${property.id}`);
   const images = property.media?.images?.map((image) =>
-    image.startsWith("http") ? image : absoluteUrl(image),
+    image.url.startsWith("http") ? image.url : absoluteUrl(image.url),
   );
   const [lat, lng] = property.coordinates;
 

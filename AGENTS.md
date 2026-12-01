@@ -81,6 +81,10 @@ The primary workflow is: choose an area, explore map results, refine filters, se
 - Persist through the Django API repository, falling back to `localStorage` when the API is unavailable or rejects a write. Never rewrite `public/data/data.json` from the browser.
 - Local full-stack development uses the sibling `real-estate-map-explorer-backend` at `http://localhost:8000`. Keep `localhost` consistent across frontend, CORS, CSRF, and cookie tests. Run and test both applications for integration changes.
 - Missing media keeps its action disabled; it must not open an empty viewer.
+- Listing photos have a buyer-facing title and display order; the first photo is the cover. A 360 view is a titled coordinate point with an embedded link. Show its small circular map point only after the buyer presses **360 views**, and hide the points when the selected lot closes or changes.
+- Editors create one or more 360 views by clicking the map. Each click leaves a draggable white circle and opens fields for that point's title and embedded link. Do not use a typed-coordinate textarea for this flow.
+- Say **Add photos**, **Photo title**, **Display order**, **360 views**, **Drone video**, and **Walkthrough**. Do not use “gimbal”, “panorama URL”, or “media asset” in interface copy.
+- Keep map zoom controls, but do not show a compass, `N` badge, or separate north marker.
 - Opening a lot detail page shows the shared aerial loading screen and progress bar immediately, including links created by the explorer.
 
 ## UX and accessibility

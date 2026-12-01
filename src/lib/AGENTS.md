@@ -21,5 +21,6 @@ Framework-free TypeScript. Adds to the root and `src/AGENTS.md`. Everything here
 - When the seed changes shape, bump `metadata.version` in `data.json` and `STORAGE_KEY` in `repositories/local-repository.ts` so stale browser overrides are ignored.
 - After `Object.assign`-style patches in the store, re-run `validateDataset()` (see `updateProperty`).
 - Coordinates are `[latitude, longitude]` in the domain model and `[longitude, latitude]` in GeoJSON. Convert at the boundary and say which in a comment.
+- Listing photos are structured records with a URL, buyer-facing title, and display order. The lowest order is the cover photo. A 360 view is a titled coordinate point with an embedded image URL, not a listing-wide “gimbal” link.
 - Never read server secrets here. `NEXT_PUBLIC_API_URL` is the only browser-visible API setting.
 - `NEXT_PUBLIC_APP_MODE=production` disables the bundled seed and every local repository fallback. Do not weaken this production boundary.

@@ -12,6 +12,7 @@ import type {
   ListingPurpose,
   ListingStatus,
   Property,
+  PanoramaPoint,
   PropertyType,
   Route,
 } from "@/lib/types";
@@ -22,6 +23,7 @@ export class AdminConsole {
   private readonly panel = qs<HTMLElement>("#admin-panel");
   private readonly dialog = qs<HTMLElement>("#admin-dialog");
   private points: Coordinate[] = [];
+  private panoramaPoints: PanoramaPoint[] = [];
   constructor(
     private readonly store: PropertyStore,
     private readonly map: MapController,
@@ -145,6 +147,17 @@ export class AdminConsole {
       this.fillSelects(this.store.snapshot()),
     );
     const pinButton = qs<HTMLButtonElement>("#pin-boundary");
+    qs<HTMLButtonElement>("#add-new-360-point").addEventListener("click", () => {
+      this.panoramaPoints = this.readPanoramaPoints(false);
+      this.map.startPanoramaEdit(this.panoramaPoints, (points) => {
+        const entered = new Map(this.readPanoramaPoints(false).map((point) => [point.id, point]));
+        this.panoramaPoints = points.map((point) => {
+          const saved = entered.get(point.id);
+          return saved ? { ...point, title: saved.title, url: saved.url } : point;
+        });
+        this.renderPanoramaPoints();
+      });
+    });
     pinButton.addEventListener("click", () => {
       const active = !pinButton.classList.contains("is-active");
       pinButton.classList.toggle("is-active", active);
@@ -195,7 +208,7 @@ export class AdminConsole {
           description: text(form, "description"),
           utilities: this.propertyUtilities(),
           media: {
-            panoramaUrl: text(form, "panoramaUrl"),
+            panoramaPoints: this.readPanoramaPoints(),
             aerialVideoUrl: text(form, "aerialVideoUrl"),
             walkthroughVideoUrl: text(form, "walkthroughVideoUrl"),
             images: parseImageUrls(form.get("images")),
@@ -217,6 +230,9 @@ export class AdminConsole {
           : "Listing published as unverified. The pins are outside the Philippine boundary data, so it will not appear in area searches.";
         formElement.reset();
         this.points = [];
+        this.panoramaPoints = [];
+        this.renderPanoramaPoints();
+        this.map.stopPanoramaEdit();
         pinButton.classList.remove("is-active");
         pinButton.textContent = "＋ Start pinning on map";
         this.map.clearDraft();
@@ -288,6 +304,53 @@ export class AdminConsole {
         }),
       ),
     );
+  }
+  private renderPanoramaPoints(): void {
+    const list = qs<HTMLElement>("#new-360-list");
+    list.replaceChildren(...this.panoramaPoints.map((point, index) => {
+      const row = document.createElement("div");
+      row.className = "panorama-edit-row";
+      row.dataset.panoramaId = point.id;
+      const titleLabel = document.createElement("label");
+      titleLabel.textContent = `360 view ${index + 1} title`;
+      const title = document.createElement("input");
+      title.value = point.title;
+      title.placeholder = "Front gate";
+      title.dataset.panoramaTitle = point.id;
+      titleLabel.append(title);
+      const urlLabel = document.createElement("label");
+      urlLabel.textContent = "Embedded 360 link";
+      const url = document.createElement("input");
+      url.type = "url";
+      url.value = point.url;
+      url.placeholder = "https://...";
+      url.dataset.panoramaUrl = point.id;
+      urlLabel.append(url);
+      const coordinates = document.createElement("p");
+      coordinates.className = "panorama-edit-coordinates";
+      coordinates.textContent = `${point.coordinates[0].toFixed(6)}, ${point.coordinates[1].toFixed(6)}`;
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "panorama-edit-remove";
+      remove.textContent = "Remove";
+      remove.onclick = () => {
+        this.panoramaPoints = this.readPanoramaPoints(false).filter((item) => item.id !== point.id);
+        this.renderPanoramaPoints();
+        this.map.startPanoramaEdit(this.panoramaPoints, (points) => {
+          this.panoramaPoints = points;
+          this.renderPanoramaPoints();
+        });
+      };
+      row.append(titleLabel, urlLabel, coordinates, remove);
+      return row;
+    }));
+  }
+  private readPanoramaPoints(onlyComplete = true): PanoramaPoint[] {
+    return this.panoramaPoints.flatMap((point, index) => {
+      const title = document.querySelector<HTMLInputElement>(`[data-panorama-title="${CSS.escape(point.id)}"]`)?.value.trim() || `360 view ${index + 1}`;
+      const url = document.querySelector<HTMLInputElement>(`[data-panorama-url="${CSS.escape(point.id)}"]`)?.value.trim() || "";
+      return !onlyComplete || url ? [{ ...point, title, url }] : [];
+    });
   }
   private renderProperties(data: Dataset): void {
     const session = getSession();
@@ -379,6 +442,7 @@ export class AdminConsole {
     button.classList.remove("is-active");
     button.textContent = "＋ Start pinning on map";
     this.map.clearDraft();
+    this.map.stopPanoramaEdit();
   }
 }
 

@@ -35,6 +35,12 @@
   color: var(--color-night);
   box-shadow: 0 6px 20px rgb(255 240 74 / 45%);
 }
+.lot-cluster:hover .lot-cluster-range {
+  background: var(--color-neon);
+  border-color: var(--color-neon);
+  color: var(--color-night);
+  box-shadow: 0 6px 20px rgb(255 240 74 / 45%);
+}
 .lot-cluster:focus-visible { outline: none; }
 .lot-cluster:focus-visible .lot-cluster-bubble { outline: 3px solid #fff; outline-offset: 2px; }
 .lot-cluster-count { font-size: 1rem; font-weight: 900; color: inherit; letter-spacing: -0.01em; }
@@ -70,17 +76,17 @@
   transition: transform 140ms ease, background 140ms ease, border-color 140ms ease,
     box-shadow 140ms ease;
 }
-/* Hovering a card in the side list, or the marker itself, highlights the pill
-   in neon. The pill stays visible (it is not hidden while the preview is open),
-   so the point on the map reads clearly instead of disappearing. */
-.lot-label-peek .lot-label-summary,
-.lot-label-selected .lot-label-summary {
+/* Hovering a card in the side list, or the marker itself, highlights the pill. */
+.lot-label-peek .lot-label-summary {
   background: var(--color-neon);
   border-color: var(--color-neon);
   color: var(--color-night);
   box-shadow: 0 6px 20px rgb(255 240 74 / 45%);
   transform: scale(1.14);
 }
+/* The details panel already shows the selected lot's price, so remove the
+   duplicate map pill until the selection closes. */
+.lot-label-selected .lot-label-summary { display: none; }
 .lot-label .lot-label-fact {
   display: flex;
   min-height: 28px;

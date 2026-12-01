@@ -29,7 +29,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const description =
     property.description ||
     `${property.area} ${property.status} lot for sale at ${property.address}.${isProductionMode ? "" : ` Sample lot plan on ${brand.name}.`}`;
-  const image = property.media?.images?.[0];
+  const image = property.media?.images?.[0]?.url;
   const url = `${SITE_URL}/property/${property.id}`;
   return {
     metadataBase: new URL(SITE_URL),

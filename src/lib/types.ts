@@ -26,10 +26,27 @@ export interface AdminArea {
 }
 
 export interface PropertyMedia {
+  /** Ordered listing photos. The lowest order is the cover photo. */
+  images?: PropertyImage[];
+  /** Map points that open an embedded 360 image. */
+  panoramaPoints?: PanoramaPoint[];
+  /** Legacy listing-wide 360 image, kept while old saved data is migrated. */
   panoramaUrl?: string;
   aerialVideoUrl?: string;
   walkthroughVideoUrl?: string;
-  images?: string[];
+}
+
+export interface PropertyImage {
+  url: string;
+  title: string;
+  order: number;
+}
+
+export interface PanoramaPoint {
+  id: string;
+  coordinates: Coordinate;
+  url: string;
+  title: string;
 }
 
 export interface Property {

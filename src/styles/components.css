@@ -18,6 +18,7 @@
 @import "./components/detail-page.css"; /* lot detail page: headline, gallery, specs, body */
 @import "./components/footer.css"; /* site footer */
 @import "./components/detail-nearby.css"; /* nearby places: pins, clusters, chips, groups */
+@import "./components/nearby-map-panel.css"; /* OSM routes and place details on the explorer map */
 @import "./components/login.css"; /* demo login / access split page */
 @import "./components/agent-contact.css"; /* "call or text now" agent contact card */
 @import "./components/basemap-switcher.css"; /* basemap switcher + 3D terrain toggle */

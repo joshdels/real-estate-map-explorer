@@ -1,7 +1,7 @@
 {
   "metadata": {
     "name": "Open Lot Plans sample dataset",
-    "version": 5,
+    "version": 6,
     "isSample": true,
     "notice": "Lot plans, sellers, reviews, prices, coordinates, boundaries, routes, and availability are fictional sample content and must be verified."
   },
@@ -84,11 +84,44 @@
         "Road access": "Concrete public road, with roadside drainage"
       },
       "media": {
-        "panoramaUrl": "https://pannellum.org/images/alma.jpg",
+        "panoramaPoints": [
+          {
+            "id": "property-001-view-1",
+            "coordinates": [
+              6.9548575,
+              126.2153425
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-001-view-2",
+            "coordinates": [
+              6.9545425,
+              126.2156575
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
         "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
         "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
         "images": [
-          "/images/sample-aerial-lot-plan.webp"
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
         ]
       },
       "purpose": "sale",
@@ -148,9 +181,45 @@
         "Road access": "Gravel access road, natural drainage"
       },
       "media": {
-        "panoramaUrl": "https://pannellum.org/images/alma.jpg",
+        "panoramaPoints": [
+          {
+            "id": "property-002-view-1",
+            "coordinates": [
+              6.953844,
+              126.216865
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-002-view-2",
+            "coordinates": [
+              6.953556,
+              126.217135
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
         "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
-        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE"
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
       },
       "purpose": "sale",
       "propertyType": "lot",
@@ -209,9 +278,45 @@
         "Road access": "Paved barangay road, open canal drainage"
       },
       "media": {
-        "panoramaUrl": "https://pannellum.org/images/alma.jpg",
-        "aerialVideoUrl": "",
-        "walkthroughVideoUrl": ""
+        "panoramaPoints": [
+          {
+            "id": "property-003-view-1",
+            "coordinates": [
+              6.952944,
+              126.213765
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-003-view-2",
+            "coordinates": [
+              6.952656,
+              126.214026
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
       },
       "purpose": "sale",
       "propertyType": "lot",
@@ -270,9 +375,45 @@
         "Road access": "Dirt access road, natural drainage"
       },
       "media": {
-        "panoramaUrl": "https://pannellum.org/images/alma.jpg",
+        "panoramaPoints": [
+          {
+            "id": "property-004-view-1",
+            "coordinates": [
+              6.957171,
+              126.2178425
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-004-view-2",
+            "coordinates": [
+              6.956829,
+              126.218144
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
         "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
-        "walkthroughVideoUrl": ""
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
       },
       "purpose": "sale",
       "propertyType": "lot",
@@ -331,9 +472,45 @@
         "Road access": "Concrete public road, with roadside drainage"
       },
       "media": {
-        "panoramaUrl": "",
-        "aerialVideoUrl": "",
-        "walkthroughVideoUrl": ""
+        "panoramaPoints": [
+          {
+            "id": "property-005-view-1",
+            "coordinates": [
+              6.956344,
+              126.212347
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-005-view-2",
+            "coordinates": [
+              6.956065,
+              126.212653
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
       },
       "purpose": "sale",
       "propertyType": "lot",
@@ -389,7 +566,47 @@
         "Internet and mobile": "Sample FiberOne, strong mobile signal",
         "Road access": "Concrete public road, with drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-006-view-1",
+            "coordinates": [
+              10.3340121,
+              123.8989897
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-006-view-2",
+            "coordinates": [
+              10.3339878,
+              123.8990103
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-visayas",
@@ -445,7 +662,47 @@
         "Internet and mobile": "Sample FiberOne, strong mobile signal",
         "Road access": "Concrete corner lot frontage, with drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-007-view-1",
+            "coordinates": [
+              10.3344162,
+              123.8993878
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-007-view-2",
+            "coordinates": [
+              10.3343838,
+              123.8994122
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-visayas",
@@ -501,7 +758,47 @@
         "Internet and mobile": "Sample FiberOne, strong mobile signal",
         "Road access": "Paved diversion road frontage, with drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-008-view-1",
+            "coordinates": [
+              10.7180302,
+              122.5449752
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-008-view-2",
+            "coordinates": [
+              10.7179698,
+              122.5450248
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-visayas",
@@ -556,7 +853,47 @@
         "Internet and mobile": "Sample FiberOne, strong mobile signal",
         "Road access": "Concrete public road, with drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-009-view-1",
+            "coordinates": [
+              7.1130365,
+              125.6229716
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-009-view-2",
+            "coordinates": [
+              7.1129635,
+              125.6230283
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-coastal",
@@ -611,7 +948,47 @@
         "Internet and mobile": "Sample FiberOne, strong mobile signal",
         "Road access": "Paved ridge road, with drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-010-view-1",
+            "coordinates": [
+              14.1050504,
+              120.9599667
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-010-view-2",
+            "coordinates": [
+              14.1049496,
+              120.9600333
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-highland",
@@ -667,7 +1044,47 @@
         "Internet and mobile": "Sample FiberOne, strong mobile signal",
         "Road access": "Paved ridge access road, with drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-011-view-1",
+            "coordinates": [
+              14.1054504,
+              120.9604707
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-011-view-2",
+            "coordinates": [
+              14.1053496,
+              120.9605292
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-highland",
@@ -723,7 +1140,47 @@
         "Internet and mobile": "Sample Broadband, fair mobile signal",
         "Road access": "Gravel farm road, natural drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-012-view-1",
+            "coordinates": [
+              14.138121,
+              120.8558956
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-012-view-2",
+            "coordinates": [
+              14.137879,
+              120.8561044
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-highland",
@@ -778,7 +1235,47 @@
         "Internet and mobile": "Sample FiberOne, strong mobile signal",
         "Road access": "Paved pine road, with drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-013-view-1",
+            "coordinates": [
+              16.4020283,
+              120.5959748
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-013-view-2",
+            "coordinates": [
+              16.4019717,
+              120.5960252
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-highland",
@@ -833,7 +1330,47 @@
         "Internet and mobile": "Sample FiberOne, strong mobile signal",
         "Road access": "Paved city road, with drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-014-view-1",
+            "coordinates": [
+              14.650018,
+              121.0499856
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-014-view-2",
+            "coordinates": [
+              14.649982,
+              121.0500144
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-metro",
@@ -888,7 +1425,47 @@
         "Internet and mobile": "Sample FiberOne business line, strong mobile signal",
         "Road access": "Paved commercial road, with drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-015-view-1",
+            "coordinates": [
+              14.5560607,
+              121.0199581
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-015-view-2",
+            "coordinates": [
+              14.5559392,
+              121.0200418
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-metro",
@@ -943,7 +1520,47 @@
         "Internet and mobile": "Sample FiberOne, fair mobile signal",
         "Road access": "Paved national road frontage, with drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-016-view-1",
+            "coordinates": [
+              9.7600607,
+              118.7479591
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-016-view-2",
+            "coordinates": [
+              9.7599393,
+              118.748041
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-owner",
@@ -999,7 +1616,47 @@
         "Internet and mobile": "Sample Broadband, fair mobile signal",
         "Road access": "Concrete baybay road frontage, open canal drainage"
       },
-      "media": {},
+      "media": {
+        "panoramaPoints": [
+          {
+            "id": "property-017-view-1",
+            "coordinates": [
+              11.6080486,
+              125.4329586
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Road entrance"
+          },
+          {
+            "id": "property-017-view-2",
+            "coordinates": [
+              11.6079514,
+              125.4330414
+            ],
+            "url": "https://pannellum.org/images/alma.jpg",
+            "title": "Inside the lot"
+          }
+        ],
+        "aerialVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "walkthroughVideoUrl": "https://www.youtube.com/watch?v=M7lc1UVf-VE",
+        "images": [
+          {
+            "url": "/images/sample-aerial-lot-plan.webp",
+            "title": "Aerial lot view",
+            "order": 1
+          },
+          {
+            "url": "/images/hero-open-lots.webp",
+            "title": "Open land view",
+            "order": 2
+          },
+          {
+            "url": "/images/sample-provincial-masterplan.png",
+            "title": "Sample lot plan",
+            "order": 3
+          }
+        ]
+      },
       "purpose": "sale",
       "propertyType": "lot",
       "providerId": "provider-owner",
