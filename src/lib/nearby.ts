@@ -53,6 +53,21 @@ export const NEARBY_CATEGORIES: NearbyCategoryMeta[] = [
   { category: "finance", label: "Banks", icon: "bank" },
 ];
 
+/**
+ * Toggle one nearby category in a multi-select filter. An empty selection is
+ * the inclusive "All" state, so choosing a category from All starts a focused
+ * selection and removing the last category returns to All.
+ */
+export function toggleNearbyCategory(
+  selected: readonly NearbyCategory[],
+  category: NearbyCategory,
+): NearbyCategory[] {
+  if (selected.includes(category)) {
+    return selected.filter((item) => item !== category);
+  }
+  return [...selected, category];
+}
+
 /** Metres between two lat/lng points (equirectangular approximation). */
 export function distanceMeters(a: Coordinate, b: Coordinate): number {
   const R = 6371000;

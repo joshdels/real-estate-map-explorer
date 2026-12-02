@@ -9,11 +9,12 @@ export const config = Object.freeze({
   roadsUrl: 'https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}',
 });
 
-export interface MediaAction { icon: string; label: string; type: 'media' | 'layout' | 'route' | 'panorama'; key?: keyof PropertyMedia; mediaType?: MediaKind }
+export interface MediaAction { icon: string; label: string; type: 'media' | 'layout' | 'route' | 'panorama' | 'directions'; key?: keyof PropertyMedia; mediaType?: MediaKind }
 export const mediaActions: readonly MediaAction[] = Object.freeze([
   { icon: 'cube-focus', label: '360 views', type: 'panorama' },
   { icon: 'polygon', label: 'Lot Layout', type: 'layout' },
   { icon: 'drone', label: 'Drone Aerial', type: 'media', key: 'aerialVideoUrl', mediaType: 'video' },
   { icon: 'person-simple-walk', label: 'Walkthrough', type: 'media', key: 'walkthroughVideoUrl', mediaType: 'video' },
   { icon: 'path', label: 'Routes', type: 'route' },
+  { icon: 'navigation-arrow', label: 'Get directions', type: 'directions' },
 ]);

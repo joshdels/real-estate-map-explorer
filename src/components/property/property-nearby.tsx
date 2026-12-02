@@ -16,6 +16,7 @@ import {
   fetchNearbyPlaces,
   formatDistance,
   samplePlaces,
+  toggleNearbyCategory,
   type NearbyCategory,
   type NearbyPlace,
 } from "@/lib/nearby";
@@ -53,7 +54,7 @@ export function PropertyNearby({
   polygon: Coordinate[];
 }) {
   const [basemap, setBasemap] = useState<BasemapKey>("imagery");
-  const [active, setActive] = useState<NearbyCategory | null>(null);
+  const [active, setActive] = useState<NearbyCategory[]>([]);
   // Start with the illustrative sample so the section renders immediately, then
   // replace it with real OpenStreetMap data once the lookup returns.
   const [places, setPlaces] = useState<NearbyPlace[]>(() => isProductionMode ? [] : samplePlaces({ id, coordinates }));
@@ -86,7 +87,7 @@ export function PropertyNearby({
   }, [id, coordinates]);
 
   const toggleCategory = (category: NearbyCategory) => {
-    setActive((current) => (current === category ? null : category));
+    setActive((current) => toggleNearbyCategory(current, category));
     // Bring the map into view so the pan to the chosen places is visible.
     mapWrapRef.current?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
   };
@@ -104,7 +105,7 @@ export function PropertyNearby({
           coordinates={coordinates}
           polygon={polygon}
           nearby={places}
-          activeCategory={active}
+          activeCategories={active}
           basemap={basemap}
         />
       </div>
@@ -131,8 +132,8 @@ export function PropertyNearby({
         <button
           type="button"
           className="detail-nearby-chip"
-          aria-pressed={active === null}
-          onClick={() => setActive(null)}
+          aria-pressed={active.length === 0}
+          onClick={() => setActive([])}
         >
           All
         </button>
@@ -144,7 +145,7 @@ export function PropertyNearby({
               key={category}
               type="button"
               className={`detail-nearby-chip detail-nearby-chip-${category}`}
-              aria-pressed={active === category}
+              aria-pressed={active.includes(category)}
               disabled={count === 0}
               onClick={() => toggleCategory(category)}
             >
@@ -166,7 +167,7 @@ export function PropertyNearby({
       </p>
 
       <div className="detail-nearby-groups">
-        {(active ? groups.filter((group) => group.category === active) : groups).map((group) => {
+        {(active.length > 0 ? groups.filter((group) => active.includes(group.category)) : groups).map((group) => {
           const Glyph = CATEGORY_ICON[group.category];
           return (
             <section key={group.category} className={`detail-nearby-group detail-nearby-group-${group.category}`} aria-label={CATEGORY_LABEL.get(group.category)}>

@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { PropertyMedia } from "@/lib/types";
+import type { Coordinate } from "@/lib/types";
+import { googleMapsDirectionsUrl } from "@/lib/directions";
 import {
   CubeFocus,
   Drone,
   Images,
   Path,
+  NavigationArrow,
   PersonSimpleWalk,
   Polygon,
   type Icon,
@@ -47,10 +50,12 @@ export function PropertyMedia({
   title,
   media,
   mapHref,
+  coordinates,
 }: {
   title: string;
   media: PropertyMedia;
   mapHref: string;
+  coordinates: Coordinate;
 }) {
   const images = (media.images ?? []).filter(Boolean);
   const firstView = media.panoramaPoints?.[0];
@@ -102,6 +107,7 @@ export function PropertyMedia({
     onClick?: () => void;
     href?: string;
     disabled?: boolean;
+    external?: boolean;
   }[] = [
     {
       label: "360 views",
@@ -144,6 +150,13 @@ export function PropertyMedia({
       disabled: images.length === 0,
     },
     { label: "Routes", icon: Path, cls: "feature-route", href: mapHref },
+    {
+      label: "Get directions",
+      icon: NavigationArrow,
+      cls: "feature-directions",
+      href: googleMapsDirectionsUrl(coordinates),
+      external: true,
+    },
   ];
 
   const videoId = popup?.kind === "video" ? youTubeId(popup.url) : null;
@@ -159,7 +172,14 @@ export function PropertyMedia({
         {availableFeatures.map((item) => {
           const ItemIcon = item.icon;
           return item.href ? (
-            <a key={item.label} className={`feature-button ${item.cls}`} href={item.href}>
+            <a
+              key={item.label}
+              className={`feature-button ${item.cls}`}
+              href={item.href}
+              target={item.external ? "_blank" : undefined}
+              rel={item.external ? "noopener noreferrer" : undefined}
+              aria-label={item.external ? `Get directions to ${title} in Google Maps` : undefined}
+            >
               <ItemIcon aria-hidden="true" /> {item.label}
             </a>
           ) : (
@@ -206,7 +226,6 @@ export function PropertyMedia({
                     referrerPolicy="strict-origin-when-cross-origin"
                   />
                 ) : (
-                  // eslint-disable-next-line jsx-a11y/media-has-caption
                   <video src={popup.url} controls playsInline />
                 )
               ) : null}

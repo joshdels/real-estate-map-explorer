@@ -482,7 +482,11 @@
   background: linear-gradient(120deg, #6950b8, #7b5abd);
 }
 .feature-route {
-  background: linear-gradient(120deg, #087f4b, #15965a);
+  background: linear-gradient(120deg, #a84a08, #c8610a);
+}
+.feature-directions {
+  background: linear-gradient(120deg, #6d35b5, #8448cf);
+  text-decoration: none;
 }
 .detail-report-action {
   width: 100%;

@@ -2,6 +2,9 @@
 
 Listing media supports ordered photos with buyer-facing titles and coordinate-based 360 view points that buyers can toggle on the lot map.
 The fictional seed includes ordered sample photos and two map-based 360 view points for every lot.
+Nearby routes use OpenStreetMap place data with multi-select category filters, collapsible groups, and padded map framing. Place pins stay anchored during pan and remain visible at close zoom.
+The lot action panel can open Google Maps driving directions to the selected lot coordinates.
+Links that open a parcel map or lot detail show the shared aerial loading screen immediately.
 
 A Next.js App Router + TypeScript application for Philippine land shown on a satellite map. Sellers manage their land, buyers open map markers to see details, and staff review listings and reports.
 

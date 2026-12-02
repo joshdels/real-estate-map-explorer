@@ -105,13 +105,13 @@ export function PropertyMiniMap({
   coordinates,
   polygon,
   nearby = [],
-  activeCategory = null,
+  activeCategories = [],
   basemap = "imagery",
 }: {
   coordinates: Coord;
   polygon: Coord[];
   nearby?: NearbyPlace[];
-  activeCategory?: NearbyCategory | null;
+  activeCategories?: readonly NearbyCategory[];
   basemap?: BasemapKey;
 }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -319,7 +319,9 @@ export function PropertyMiniMap({
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !ready) return;
-    const shown = activeCategory ? nearby.filter((place) => place.category === activeCategory) : nearby;
+    const shown = activeCategories.length > 0
+      ? nearby.filter((place) => activeCategories.includes(place.category))
+      : nearby;
     CATEGORY_ORDER.forEach((category) => {
       const src = map.getSource(nearbySourceId(category)) as maplibregl.GeoJSONSource | undefined;
       if (!src) return;
@@ -347,13 +349,13 @@ export function PropertyMiniMap({
       shown.forEach((place) => box.extend([place.coordinates[1], place.coordinates[0]]));
       map.fitBounds(box, {
         padding: 56,
-        maxZoom: activeCategory ? 16 : 14,
+        maxZoom: activeCategories.length > 0 ? 16 : 14,
         duration: reducedMotion() ? 0 : 600,
       });
     } else if (polygon && polygon.length >= 3) {
       map.fitBounds(bounds(polygon), { padding: 64, maxZoom: 17, duration: reducedMotion() ? 0 : 600 });
     }
-  }, [nearby, activeCategory, ready, coordinates, polygon]);
+  }, [nearby, activeCategories, ready, coordinates, polygon]);
 
   return <div ref={ref} className="detail-minimap-interactive" aria-label="Interactive lot plan location map" />;
 }

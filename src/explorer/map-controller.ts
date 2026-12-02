@@ -53,6 +53,7 @@ export class MapController {
   private peekedId?: string;
   private mapClickHandler?: (point: Coordinate) => void;
   private routePropertyId?: string;
+  private routePlaces: NearbyPlace[] = [];
   private routeLookup?: AbortController;
   private measurementPropertyId?: string;
   private loaded = false;
@@ -566,6 +567,7 @@ export class MapController {
       return false;
     }
     onLoaded(result);
+    this.routePlaces = result.places;
     const features: Feature[] = [];
     const points = [property.coordinates];
     result.places.forEach((place) => {
@@ -596,7 +598,12 @@ export class MapController {
       element.addEventListener("focus", showHover);
       element.addEventListener("blur", hideHover);
       this.destinationMarkers.push(
-        new maplibregl.Marker({ element, anchor: "center" })
+        new maplibregl.Marker({
+          element,
+          anchor: "center",
+          opacityWhenCovered: 1,
+          subpixelPositioning: true,
+        })
           .setLngLat(toLngLat(place.coordinates))
           .addTo(this.map),
       );
@@ -685,27 +692,47 @@ export class MapController {
   }
 
   /**
-   * Filters the route pins and lines on the map to one place category, or shows
-   * all when `category` is null. Driven by the nearby panel's filter chips.
+   * Filters the route pins and lines to the selected place categories. An empty
+   * selection is the inclusive All state. Driven by the nearby panel chips.
    */
-  filterRoutes(category: NearbyPlace["category"] | null): void {
+  filterRoutes(categories: readonly NearbyPlace["category"][]): void {
     this.destinationMarkers.forEach((marker) => {
       const element = marker.getElement();
-      const match = !category || element.dataset.category === category;
+      const match = categories.length === 0
+        || categories.includes(element.dataset.category as NearbyPlace["category"]);
       element.style.display = match ? "" : "none";
     });
     if (this.map.getLayer("property-routes-line")) {
       this.map.setFilter(
         "property-routes-line",
-        category ? ["==", ["get", "category"], category] : null,
+        categories.length > 0
+          ? ["in", ["get", "category"], ["literal", categories]]
+          : null,
       );
     }
+    const property = this.selectedProperty;
+    if (!property) return;
+    const visiblePlaces = categories.length > 0
+      ? this.routePlaces.filter((place) => categories.includes(place.category))
+      : this.routePlaces;
+    if (visiblePlaces.length === 0) return;
+    const camera = this.map.cameraForBounds(
+      coordinateBounds([property.coordinates, ...visiblePlaces.map((place) => place.coordinates)]),
+      { padding: routePanelPadding(), maxZoom: categories.length > 0 ? 16 : 14 },
+    );
+    if (!camera) return;
+    this.map.flyTo({
+      ...camera,
+      duration: reducedMotion() ? 0 : 700,
+      essential: false,
+    });
   }
 
   hideRoutes(): void {
     this.routeLookup?.abort();
     this.routeLookup = undefined;
     this.destinationMarkers.splice(0).forEach((marker) => marker.remove());
+    this.routePlaces = [];
     this.setSourceData(SOURCE_IDS.routes, featureCollection([]));
     this.routePropertyId = undefined;
   }
@@ -1152,6 +1179,15 @@ function selectionPadding(): { top: number; right: number; bottom: number; left:
   // Center the lot in the full map viewport. Panels overlay the map, so the fit
   // uses symmetric padding and does not offset for panel width.
   return { top: 96, right: 48, bottom: 56, left: 48 };
+}
+
+function routePanelPadding(): { top: number; right: number; bottom: number; left: number } {
+  const mobileSheet = matchMedia('(max-width: 900px)').matches
+    && !matchMedia('(max-height: 600px) and (orientation: landscape)').matches;
+  if (mobileSheet) {
+    return { top: 92, right: 28, bottom: Math.round(innerHeight * 0.58), left: 28 };
+  }
+  return { top: 96, right: 420, bottom: 72, left: 540 };
 }
 
 function readableEdgeAngle(a: Coordinate, b: Coordinate): number {

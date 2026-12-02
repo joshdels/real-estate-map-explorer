@@ -108,10 +108,12 @@
   color: #fff;
   box-shadow: 0 3px 9px rgb(14 18 46 / 40%);
   font-size: 1.15rem;
-  transition: transform 120ms ease;
 }
+.nearby-pin > .ph { transition: transform 120ms ease; }
+.nearby-pin:hover > .ph,
+.nearby-pin:focus-visible > .ph { transform: scale(1.12); }
 .nearby-pin:hover,
-.nearby-pin:focus-visible { transform: scale(1.12); z-index: 5; }
+.nearby-pin:focus-visible { z-index: 5; }
 .nearby-pin-school { background: #2f73d8; }
 .nearby-pin-transport { background: #6f78f0; }
 .nearby-pin-dining { background: #e0457b; }
@@ -171,7 +173,7 @@
 }
 .detail-nearby-chip {
   display: inline-flex;
-  min-height: 36px;
+  min-height: 40px;
   align-items: center;
   gap: 6px;
   padding: 0 13px;
@@ -189,6 +191,13 @@
   background: var(--color-brand);
   color: #fff;
 }
+.detail-nearby-chip-school[aria-pressed="true"] { border-color: #2f73d8; background: #2f73d8; }
+.detail-nearby-chip-transport[aria-pressed="true"] { border-color: #5963d8; background: #5963d8; }
+.detail-nearby-chip-dining[aria-pressed="true"] { border-color: #d63870; background: #d63870; }
+.detail-nearby-chip-cafe[aria-pressed="true"] { border-color: #7b4b22; background: #7b4b22; }
+.detail-nearby-chip-groceries[aria-pressed="true"] { border-color: #258948; background: #258948; }
+.detail-nearby-chip-health[aria-pressed="true"] { border-color: #d83d45; background: #d83d45; }
+.detail-nearby-chip-finance[aria-pressed="true"] { border-color: #7a43c7; background: #7a43c7; }
 .detail-nearby-chip-count {
   display: inline-grid;
   place-items: center;

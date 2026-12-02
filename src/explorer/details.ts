@@ -6,6 +6,7 @@ import { can, getSession } from '@/lib/session';
 import type { ListingStatus } from '@/lib/types';
 import { uploadPropertyImages } from '@/lib/media-upload';
 import { listingPanoramaPoints } from '@/lib/media';
+import { googleMapsDirectionsUrl } from '@/lib/directions';
 
 type PropertyPatch = Partial<Omit<Property, 'id'>>;
 
@@ -397,12 +398,24 @@ function photoMoveButton(icon: string, ariaLabel: string, textLabel: string, dis
 }
 
 function row(name: string, value: string): HTMLElement { const wrap = document.createElement('div'); const dt = document.createElement('dt'); const dd = document.createElement('dd'); dt.textContent = name; dd.textContent = value; wrap.append(dt, dd); return wrap; }
-function mediaButton(item: MediaAction, property: Property, hasRoutes: boolean, onRoute: () => Promise<boolean>, onLayout: () => boolean, onPanorama: () => boolean, onMedia: (request: MediaRequest) => void): HTMLButtonElement | null {
+function mediaButton(item: MediaAction, property: Property, hasRoutes: boolean, onRoute: () => Promise<boolean>, onLayout: () => boolean, onPanorama: () => boolean, onMedia: (request: MediaRequest) => void): HTMLButtonElement | HTMLAnchorElement | null {
   if (item.type === 'route' && !hasRoutes) return null;
   if (item.type === 'panorama' && listingPanoramaPoints(property).length === 0) return null;
   const value = item.key ? property.media?.[item.key] : undefined;
   const available = Array.isArray(value) ? value.length > 0 : Boolean(value);
   if (item.type === 'media' && !available) return null;
+  if (item.type === 'directions') {
+    const link = document.createElement('a');
+    link.className = 'feature-button feature-directions';
+    link.href = googleMapsDirectionsUrl(property.coordinates);
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    link.setAttribute('aria-label', `Get directions to ${property.title} in Google Maps`);
+    const label = document.createElement('span');
+    label.textContent = item.label;
+    link.append(phosphorIcon(item.icon), label);
+    return link;
+  }
   const button = document.createElement('button'); button.type = 'button'; button.className = `feature-button feature-${item.key ?? item.type}`;
   const label = document.createElement('span'); label.textContent = item.label; button.append(phosphorIcon(item.icon), label);
   if (item.type === 'route') { button.setAttribute('aria-pressed', 'false'); button.addEventListener('click', async () => { button.disabled = true; const active = await onRoute(); button.disabled = false; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); }); return button; }

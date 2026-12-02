@@ -199,7 +199,7 @@ export function PropertyView({ id }: { id: string }) {
             <div><dt>Road access</dt><dd>{property.roadAccess || property.address}</dd></div>
           </dl>
           <ListingTools property={property} />
-          <PropertyMedia title={property.title} media={property.media ?? {}} mapHref={mapHref} />
+          <PropertyMedia title={property.title} media={property.media ?? {}} mapHref={mapHref} coordinates={property.coordinates} />
         </aside>
         <AgentContactCard agent={data.agent} />
         </div>
