@@ -13,7 +13,6 @@ import { formatCompactPrice, formatCompactPriceRange, formatPrice } from "@/lib/
 import { listingPanoramaPoints } from "@/lib/media";
 import { fetchNearbyPlaces, fetchWalkingRoute, NEARBY_CATEGORIES, type NearbyPlace, type NearbyResult } from "@/lib/nearby";
 import type { ListingBounds } from "@/lib/listings";
-import { isProductionMode } from "@/lib/runtime-mode";
 import type { Coordinate, Dataset, PanoramaPoint, Property } from "@/lib/types";
 
 const SOURCE_IDS = {
@@ -644,12 +643,25 @@ export class MapController {
     this.routePropertyId = property.id;
     const lookup = new AbortController();
     this.routeLookup = lookup;
-    const result = await fetchNearbyPlaces(property, lookup.signal).catch(() => undefined);
+    // Read nearby places from the backend cache. On a listing's first view the
+    // backend reports "pending" while it builds them, so poll a few times
+    // instead of giving up and closing the panel.
+    let result = await fetchNearbyPlaces(property, lookup.signal).catch(() => undefined);
+    let remaining = 5;
+    while (result && result.source === "pending" && remaining > 0) {
+      if (lookup.signal.aborted || this.routePropertyId !== property.id) return false;
+      await sleep(2500, lookup.signal);
+      if (lookup.signal.aborted || this.routePropertyId !== property.id) return false;
+      result = await fetchNearbyPlaces(property, lookup.signal).catch(() => undefined);
+      remaining -= 1;
+    }
     if (!result || lookup.signal.aborted || this.routePropertyId !== property.id) return false;
-    if (isProductionMode && result.source === "sample") {
-      this.hideRoutes();
-      onLoaded({ places: [], source: "sample" });
-      return false;
+    if (result.places.length === 0) {
+      // Keep the panel open with a clear message instead of closing it.
+      this.routePlaces = [];
+      this.setSourceData(SOURCE_IDS.routes, featureCollection([]));
+      onLoaded(result);
+      return true;
     }
     onLoaded(result);
     this.routePlaces = result.places;
@@ -1308,6 +1320,21 @@ function formatDistance(meters: number): string {
   return meters >= 1000
     ? `${(meters / 1000).toFixed(2)} km`
     : `${meters.toFixed(1)} m`;
+}
+
+/** Abortable delay used to poll the backend while it builds nearby places. */
+function sleep(ms: number, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    const id = setTimeout(resolve, ms);
+    signal.addEventListener(
+      "abort",
+      () => {
+        clearTimeout(id);
+        resolve();
+      },
+      { once: true },
+    );
+  });
 }
 
 function reducedMotion(): boolean {

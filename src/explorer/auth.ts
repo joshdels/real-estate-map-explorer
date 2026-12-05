@@ -5,7 +5,6 @@ import {
   sessionFromDjangoUser,
   type DjangoUser,
 } from "@/lib/django-auth";
-import { isProductionMode } from "@/lib/runtime-mode";
 import { can, clearSession, getSession } from "@/lib/session";
 
 export class AuthController {
@@ -67,8 +66,6 @@ export class AuthController {
     }
     qs("#auth-status").textContent = session
       ? `Signed in as ${session.name}.`
-      : isProductionMode
-        ? "Sign in with your email and password."
-        : "Sign in with your email and password, or use a local demo passcode.";
+      : "Sign in with your email and password.";
   }
 }

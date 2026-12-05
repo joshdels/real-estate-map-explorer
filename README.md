@@ -43,7 +43,7 @@ The source shapefiles are about 1.6 GB and are not in the repository. A literal 
 The app currently reads the static boundary files. A later backend phase will move administrative
 area lookup into PostGIS through Django REST Framework.
 
-### Roles and local demo fallback
+### Roles
 
 | Role | How to enter | Can do |
 | --- | --- | --- |
@@ -51,9 +51,10 @@ area lookup into PostGIS through Django REST Framework.
 | Employee | Django email login | Mark listings reviewed, suspend listings, dismiss reports, keep or remove flagged reviews, manage assisted cases, add providers |
 | Administrator | Django email login | Everything above, plus restore or delete suspended listings, mark providers staff reviewed, view the activity log |
 
-Email/password login uses Django REST Framework and HTTP-only cookies. The frontend mirrors the
-authenticated role for navigation, while Django enforces dataset writes. When the API is offline in
-development, the public passcodes and provider picker remain an unsafe browser-only demonstration.
+Email/password login uses Django REST Framework and HTTP-only cookies and is the only way in; the
+demo passcode and provider picker have been removed. The frontend mirrors the authenticated role for
+navigation, while Django enforces dataset writes. When the backend is offline the app shows a "not
+connected" state and does not fall back to sample data.
 Reports, assisted cases, and the activity log remain in browser storage. New listings are public
 immediately and labeled “not yet reviewed by staff”; “Staff
 reviewed” means a staff member looked at the listing, not that ownership, price, or boundaries were
@@ -61,7 +62,7 @@ verified.
 
 ### Search engine optimization
 
-Listing and provider pages server-render from the seed and are statically generated, so crawlers and answer engines (AEO / GEO) see full content without running scripts. Each public page sets a canonical URL and Open Graph tags, and carries schema.org JSON-LD: listings emit a `Product` with `Offer`, a `Place` with coordinates and address, the seller `Organization` with its aggregate rating, a breadcrumb trail, and a generated `FAQPage`; providers and the homepage emit matching graphs (`src/lib/seo.ts`, `src/components/seo/json-ld.tsx`). `src/app/sitemap.ts`, `robots.ts`, and `manifest.ts` expose `/sitemap.xml`, `/robots.txt`, and the web manifest. Set `NEXT_PUBLIC_SITE_URL` to the production origin (no trailing slash) so canonical URLs, Open Graph, and the sitemap use the real domain; it defaults to `http://localhost:3000`. Browser-created listings are marked `noindex` since the server cannot render their content.
+Listing and provider pages server-render on demand from the live Django backend (`loadServerDataset`, cached for 60s), so crawlers and answer engines (AEO / GEO) see full content without running scripts. Unknown listings, and all listing pages when the backend is unreachable, render the 404 page with a `noindex` tag. Each public page sets a canonical URL and Open Graph tags, and carries schema.org JSON-LD: listings emit a `Product` with `Offer`, a `Place` with coordinates and address, the seller `Organization` with its aggregate rating, a breadcrumb trail, and a generated `FAQPage`; providers and the homepage emit matching graphs (`src/lib/seo.ts`, `src/components/seo/json-ld.tsx`). `src/app/sitemap.ts`, `robots.ts`, and `manifest.ts` expose `/sitemap.xml`, `/robots.txt`, and the web manifest. Set `NEXT_PUBLIC_SITE_URL` to the production origin (no trailing slash) so canonical URLs, Open Graph, and the sitemap use the real domain; it defaults to `http://localhost:3000`.
 
 ## Requirements
 
@@ -85,9 +86,12 @@ cp .env.example .env.local
 npm run dev
 ```
 
-The app runs at `http://localhost:3000`. Set `NEXT_PUBLIC_API_URL=http://localhost:8000` to use the
-Django API. Without it, the validated seed in `public/data/data.json` is used and changes persist in
-`localStorage` for local demonstration only.
+The app runs at `http://localhost:3000` and talks only to the Django backend at
+`NEXT_PUBLIC_API_URL` (default `http://localhost:8000`), which must be running, migrated, and seeded.
+When the backend is unreachable the app shows a "not connected" state; it ships no sample data as
+live content. `public/data/data.json` is a seed fixture for the backend (`make seed-local`), not
+runtime data. For offline frontend work without the backend, set `NEXT_PUBLIC_USE_LOCAL_DATA=true` to
+use an empty browser-local store (development only).
 
 After the backend setup below, run both local servers with one command:
 
@@ -116,7 +120,7 @@ src/
 │   ├── session.ts, local-records.ts, share.ts, brand.ts, seed.ts
 │   ├── geo/boundaries.ts     # point lookup over the boundary files
 │   ├── django-auth.ts         # DRF email/password and cookie-session client
-│   └── repositories/         # Django API and local fallback adapters
+│   └── repositories/         # Django API adapter + opt-in local dev store
 ├── explorer/                 # Imperative MapLibre explorer (map, workspace, media)
 ├── styles/                   # tokens.css, components.css, layout.css, site.css
 public/data/data.json         # Fictional seed
@@ -160,8 +164,8 @@ NEXT_PUBLIC_API_URL=http://localhost:8000
 NEXT_PUBLIC_APP_MODE=development
 ```
 
-When this variable is present, the app loads and saves through DRF first and falls back to the
-validated local sample only in development if the API is unavailable or rejects a write.
+The app loads and saves through DRF. If the backend is unavailable or rejects a write, the UI
+reports a "not connected" state instead of writing fictional data anywhere.
 Google and Facebook login are not part of the active frontend.
 
 Email login at `/login` creates the secure Django cookie session and sends administrators and
@@ -170,7 +174,7 @@ tab, and its sign-out action clears both the Django session and the mirrored bro
 signed in, the site header replaces Login and Become a Provider with the authenticated profile name
 and a link to that account's dashboard or staff console.
 
-For deployment, set `NEXT_PUBLIC_APP_MODE=production` together with a working `NEXT_PUBLIC_API_URL`. Production mode never renders the bundled fictional dataset, never falls back to browser seed data, hides local passcode access, and omits demo-only copy and media. If the API is missing or unavailable, the interface shows an unavailable or empty state instead of sample records.
+For deployment, set `NEXT_PUBLIC_APP_MODE=production` together with a working `NEXT_PUBLIC_API_URL`. The app never ships fictional data as live content in any mode, never falls back to browser seed data, and uses Django email login only. If the backend is missing or unavailable, the interface shows a "not connected" or empty state (and detail pages 404) instead of sample records. See [`docs/architecture-connectivity.md`](docs/architecture-connectivity.md) for the full connectivity, caching, and background-route design.
 
 Detailed documentation:
 

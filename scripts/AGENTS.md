@@ -3,7 +3,7 @@
 Data tooling. Adds to the root `AGENTS.md`. See the `boundaries` skill for the full workflow.
 
 - `build-boundaries.sh <shapefile dir>` — simplifies the PSA / NAMRIA shapefiles (`phl_admin1`, `phl_admin2`, `phl_admin3`) with GDAL and writes `public/data/boundaries/` through `build-boundary-index.mjs`. The region layer keeps only its code and name for the lightweight homepage selector.
-- `load-boundaries-db.sh <shapefile dir>` — loads regions, provinces, and cities into PostGIS. Needs `SUPABASE_DB_URL` in the environment and the `20261115000000` migration applied.
+- `load-boundaries-db.sh <shapefile dir>` — loads regions, provinces, and cities into the Django PostGIS database. Needs `DATABASE_URL` (the same PostGIS connection the backend uses) in the environment and the `20261115000000` migration applied.
 - `dev-full-stack.sh` — starts the sibling Django REST Framework backend and this Next.js frontend together for local development. It does not migrate or reseed data.
 
 ## Rules

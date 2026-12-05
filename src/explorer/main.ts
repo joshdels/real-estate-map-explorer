@@ -26,7 +26,6 @@ import {
 import { REPORT_REASONS } from "@/lib/local-records";
 import { shareListing } from "@/lib/share";
 import type { Agent, Dataset, Property, Provider } from "@/lib/types";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 let initialization: Promise<void> | undefined;
 
@@ -36,10 +35,7 @@ export function initializeApp(): Promise<void> {
     finishLoading();
     const status = qs<HTMLElement>("#app-status");
     status.hidden = false;
-    status.textContent =
-      isProductionMode
-        ? "Listings are unavailable right now. Please try again later."
-        : "The application could not start. Check the console and the validated fallback dataset.";
+    status.textContent = "Not connected to the listing service. Please try again.";
     throw error;
   });
   return initialization;
@@ -51,7 +47,6 @@ async function start(): Promise<void> {
   await auth.initialize();
   const store = new PropertyStore(repositoryResult.repository);
   await store.initialize();
-  if (repositoryResult.message) console.info(repositoryResult.message);
   // The listing workspace is for adding lot details, so keep the public land
   // specialist card off that surface.
   const inWorkspace =

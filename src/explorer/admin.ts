@@ -2,7 +2,7 @@ import { qs } from "@/explorer/dom";
 import { boundaries } from "@/lib/geo/boundaries";
 import { polygonsOverlap } from "@/lib/geo/polygons";
 import { logActivity } from "@/lib/local-records";
-import { getSession, isStaff, roleForPasscode, setSession } from "@/lib/session";
+import { getSession, isStaff } from "@/lib/session";
 import { MapController } from "@/explorer/map-controller";
 import { PropertyStore } from "@/lib/store";
 import type {
@@ -49,7 +49,7 @@ export class AdminConsole {
       return;
     }
     this.dialog.hidden = false;
-    qs<HTMLInputElement>("#admin-passcode").focus();
+    qs<HTMLAnchorElement>("#django-sign-in").focus();
   }
   startNewProperty(): void {
     this.stopPinning();
@@ -88,28 +88,6 @@ export class AdminConsole {
   private bindAccess(): void {
     qs("#cancel-admin").addEventListener("click", () => this.closeDialog());
     qs("#close-admin").addEventListener("click", () => this.close());
-    qs<HTMLFormElement>("#admin-access-form").addEventListener(
-      "submit",
-      (event) => {
-        event.preventDefault();
-        const input = qs<HTMLInputElement>("#admin-passcode");
-        const role = roleForPasscode(input.value);
-        if (!role) {
-          qs("#admin-access-error").textContent =
-            "Incorrect local access passcode.";
-          return;
-        }
-        setSession({
-          role,
-          name: role === "admin" ? "Local admin" : "Local staff",
-        });
-        this.refresh();
-        input.value = "";
-        qs("#admin-access-error").textContent = "";
-        this.closeDialog();
-        this.openPanel();
-      },
-    );
   }
   private openPanel(): void {
     this.panel.classList.add("is-open");

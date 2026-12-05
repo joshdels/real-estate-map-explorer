@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { datasetForMode } from "@/lib/runtime-mode";
 import { seedDataset } from "@/lib/seed";
+import { emptyDataset } from "@/lib/empty-dataset";
 
-describe("production dataset mode", () => {
-  it("removes every bundled sample record in production", () => {
-    const result = datasetForMode(seedDataset, true);
-    expect(result.metadata.isSample).toBe(false);
-    expect(result.properties).toEqual([]);
-    expect(result.providers).toEqual([]);
-    expect(result.reviews).toEqual([]);
-    expect(result.agent).toBeUndefined();
-  });
-
-  it("keeps the validated seed outside production", () => {
-    expect(datasetForMode(seedDataset, false)).toBe(seedDataset);
+describe("first-paint seed", () => {
+  it("ships no fictional listings; the live dataset comes from the backend", () => {
+    expect(seedDataset).toBe(emptyDataset);
+    expect(seedDataset.metadata.isSample).toBe(false);
+    expect(seedDataset.properties).toEqual([]);
+    expect(seedDataset.providers).toEqual([]);
+    expect(seedDataset.reviews).toEqual([]);
+    expect(seedDataset.routes).toEqual([]);
+    expect(seedDataset.agent).toBeUndefined();
   });
 });

@@ -15,14 +15,12 @@ import {
   NEARBY_CATEGORIES,
   fetchNearbyPlaces,
   formatDistance,
-  samplePlaces,
   toggleNearbyCategory,
   type NearbyCategory,
   type NearbyPlace,
 } from "@/lib/nearby";
 import { PropertyMiniMap, type BasemapKey } from "@/components/property/property-mini-map";
 import type { Coordinate } from "@/lib/types";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 const CATEGORY_ICON: Record<NearbyCategory, Icon> = {
   school: GraduationCap,
@@ -55,33 +53,36 @@ export function PropertyNearby({
 }) {
   const [basemap, setBasemap] = useState<BasemapKey>("imagery");
   const [active, setActive] = useState<NearbyCategory[]>([]);
-  // Start with the illustrative sample so the section renders immediately, then
-  // replace it with real OpenStreetMap data once the lookup returns.
-  const [places, setPlaces] = useState<NearbyPlace[]>(() => isProductionMode ? [] : samplePlaces({ id, coordinates }));
-  const [source, setSource] = useState<"osm" | "sample">("sample");
+  // Places come from the backend cache. While the backend is still building a
+  // listing's places it reports "pending", so we poll a few times.
+  const [places, setPlaces] = useState<NearbyPlace[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const mapWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
-    fetchNearbyPlaces({ id, coordinates }, controller.signal)
-      .then((result) => {
-        if (cancelled) return;
-        if (isProductionMode && result.source === "sample") {
-          setPlaces([]);
-          setStatus("error");
-          return;
-        }
-        setPlaces(result.places);
-        setSource(result.source);
-        setStatus(result.source === "osm" ? "ready" : "error");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("error");
-      });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Poll while the backend builds the places: ~5 tries, 2.5s apart.
+    const attempt = (remaining: number) => {
+      fetchNearbyPlaces({ id, coordinates }, controller.signal)
+        .then((result) => {
+          if (cancelled) return;
+          if (result.source === "pending" && remaining > 0) {
+            timer = setTimeout(() => attempt(remaining - 1), 2500);
+            return;
+          }
+          setPlaces(result.places);
+          setStatus(result.places.length > 0 ? "ready" : "error");
+        })
+        .catch(() => {
+          if (!cancelled) setStatus("error");
+        });
+    };
+    attempt(5);
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
       controller.abort();
     };
   }, [id, coordinates]);
@@ -159,11 +160,9 @@ export function PropertyNearby({
       <p className="detail-note" role="status" aria-live="polite">
         {status === "loading"
           ? "Finding nearby places from OpenStreetMap…"
-          : source === "osm"
+          : status === "ready"
             ? "Nearby places from OpenStreetMap, by straight-line distance from the lot."
-            : isProductionMode
-              ? "Nearby places are unavailable right now."
-              : "Could not reach OpenStreetMap. Showing illustrative sample places only, not verified amenities."}
+            : "Nearby places are unavailable right now."}
       </p>
 
       <div className="detail-nearby-groups">

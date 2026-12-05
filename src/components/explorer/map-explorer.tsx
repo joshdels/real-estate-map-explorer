@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { brand } from "@/lib/brand";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 export function MapExplorer({ workspaceMode = false, mapOnly = false }: { workspaceMode?: boolean; mapOnly?: boolean }) {
   useEffect(() => {
@@ -293,7 +292,6 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
             <button type="button" data-report-reason="Other">Other</button>
           </div>
         </div>
-        {!isProductionMode ? <p className="data-note">Property information shown here is sample content and must be independently verified.</p> : null}
       </div>
     </aside>
     <div id="admin-dialog" className="dialog-backdrop" hidden>
@@ -302,11 +300,9 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         <h2 id="admin-access-title">List your lot plan</h2>
         <p className="signup-intro">Create an account, add your land information and images, and place its approximate lot plan on the map.</p>
         <ol className="signup-steps" aria-label="How lot listing works"><li><b>1</b><span>Sign in securely</span></li><li><b>2</b><span>Add accurate land details</span></li><li><b>3</b><span>Submit your listing</span></li></ol>
-        <p id="auth-status" className="auth-status">{isProductionMode ? "Sign in with your email and password." : "Sign in with your email and password, or use a local demo passcode."}</p>
+        <p id="auth-status" className="auth-status">Sign in with your email and password.</p>
         <a id="django-sign-in" className="primary-button auth-login-link" href="/login">Sign in with email</a>
         <button id="django-sign-out" className="outline-button" type="button" hidden>Sign out</button>
-        <div className="auth-divider" hidden={isProductionMode}><span>or local access</span></div>
-        <form id="admin-access-form" hidden={isProductionMode}><input name="username" type="text" value="local-admin" autoComplete="username" readOnly hidden /><label className="dialog-label">Passcode (demo: “admin” or “staff”)<input id="admin-passcode" type="password" required autoComplete="current-password" /></label><p id="admin-access-error" className="form-error" role="alert"></p><button className="primary-button" type="submit">Open listing workspace</button></form>
         <p className="form-help">Listing as a client? <a href="/dashboard">Open the client dashboard</a> to manage your listings and groups.</p>
       </section>
     </div>

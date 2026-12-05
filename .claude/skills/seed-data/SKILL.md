@@ -27,4 +27,4 @@ description: Add or change the fictional sample dataset (listings, providers, gr
 3. A `groupId` must belong to the same provider. Reviews need an integer `rating` 1-5, `createdAt`, and `status`.
 4. If you added or renamed fields, bump `metadata.version` and `STORAGE_KEY` in `src/lib/repositories/local-repository.ts`.
 5. Run `npm test`. The suite fails if a seed listing lacks an area, provider, or date.
-6. Tell the user that a hosted Supabase `default` row will keep serving the old data until it is updated from a trusted connection.
+6. `public/data/data.json` is a seed fixture for the backend, not live app data. After changing it, reload the backend with `make seed-local` (which reads this file) so the Django dataset, lot geometry, and route lines are rebuilt. The running app keeps serving the backend's current dataset until it is reseeded.

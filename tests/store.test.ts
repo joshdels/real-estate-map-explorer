@@ -1,6 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PropertyStore } from '@/lib/store';
-import { STORAGE_KEY } from '@/lib/repositories/local-repository';
 import type { DataRepository, Dataset } from '@/lib/types';
 
 const seed: Dataset = { metadata: { name: 'test', version: 1, isSample: true, notice: 'sample' }, utilities: {}, destinations: [], routes: [], properties: [], providers: [], groups: [], reviews: [] };
@@ -14,15 +13,16 @@ describe('PropertyStore', () => {
     expect(repository.save).toHaveBeenCalledOnce(); expect(store.snapshot().utilities.Water).toEqual(['Municipal']);
   });
 
-  it('falls back to bundled JSON when the primary load fails', async () => {
+  it('surfaces a load failure instead of silently using sample data', async () => {
     const repository: DataRepository = { source: 'django', load: vi.fn(async () => { throw new Error('offline'); }), save: vi.fn(async () => undefined) };
-    const store = new PropertyStore(repository); await store.initialize();
-    expect(store.source).toBe('local'); expect(store.snapshot().properties.length).toBeGreaterThan(0);
+    const store = new PropertyStore(repository);
+    await expect(store.initialize()).rejects.toThrow('offline');
   });
 
-  it('falls back to local persistence when a remote save fails', async () => {
+  it('surfaces a save failure instead of silently writing to local storage', async () => {
     const repository: DataRepository = { source: 'django', load: vi.fn(async () => structuredClone(seed)), save: vi.fn(async () => { throw new Error('write rejected'); }) };
-    const store = new PropertyStore(repository); await store.initialize(); await store.saveUtilities({ Internet: ['Sample fiber'] });
-    expect(store.source).toBe('local'); expect(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}').utilities.Internet).toEqual(['Sample fiber']);
+    const store = new PropertyStore(repository); await store.initialize();
+    await expect(store.saveUtilities({ Internet: ['Fiber'] })).rejects.toThrow('write rejected');
+    expect(store.source).toBe('django');
   });
 });

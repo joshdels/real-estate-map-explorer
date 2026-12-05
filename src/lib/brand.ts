@@ -1,4 +1,3 @@
-import { isProductionMode } from "@/lib/runtime-mode";
 
 /** Single source for brand copy. Rename the product here, not in components. */
 export const brand = Object.freeze({
@@ -103,9 +102,7 @@ export const brand = Object.freeze({
     sellerCtaTitle: "Have land to sell?",
     sellerCtaLead: "Add the location and the details buyers need. Reach more of them.",
   }),
-  sampleNotice: isProductionMode
-    ? ""
-    : "Confirm property details, access, and boundaries before making a decision.",
+  sampleNotice: "Confirm property details, access, and boundaries before making a decision.",
   boundaryCredit:
     "Administrative outlines are simplified and are not legal or surveyed boundaries.",
 });

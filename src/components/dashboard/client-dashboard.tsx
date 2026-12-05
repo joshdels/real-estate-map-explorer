@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState } from "react";
 import {
   ArrowSquareOut,
-  Buildings,
   House,
   IdentificationCard,
   MapPinLine,
@@ -20,16 +19,16 @@ import {
   providerRatings,
 } from "@/lib/listings";
 import { logActivity } from "@/lib/local-records";
-import { clearSession, setSession } from "@/lib/session";
-import type { ListingStatus, Provider, ProviderKind } from "@/lib/types";
+import { clearSession } from "@/lib/session";
+import type { ListingStatus } from "@/lib/types";
 import { useDataset } from "@/hooks/use-dataset";
 import { useSession } from "@/hooks/use-session";
-import { isProductionMode } from "@/lib/runtime-mode";
+import { NotConnected } from "@/components/common/not-connected";
 
 const STATUSES: ListingStatus[] = ["Available", "Reserved", "Sold"];
 
 export function ClientDashboard() {
-  const { data, ready, mutate } = useDataset();
+  const { data, ready, mutate, failed, error, retry } = useDataset();
   const [session, refreshSession] = useSession();
   const [note, setNote] = useState("");
   const provider =
@@ -37,12 +36,9 @@ export function ClientDashboard() {
       ? data.providers.find((item) => item.id === session.providerId)
       : undefined;
 
-  const enter = (target: Provider) => {
-    setSession({ role: "client", name: target.name, providerId: target.id });
-    refreshSession();
-  };
+  if (failed) return <NotConnected onRetry={retry} detail={error} />;
 
-  if (isProductionMode && !provider) {
+  if (!provider) {
     return (
       <section className="page-section" aria-labelledby="provider-access-title">
         <p className="section-kicker">Provider portal</p>
@@ -52,90 +48,6 @@ export function ClientDashboard() {
       </section>
     );
   }
-
-  if (!provider)
-    return (
-      <div className="provider-portal provider-portal-access">
-        <aside className="provider-sidebar" aria-label="Provider portal introduction">
-          <div className="provider-sidebar-mark" aria-hidden="true"><Buildings /></div>
-          <p className="provider-sidebar-kicker">Provider portal</p>
-          <h2>Keep your land listings in one place.</h2>
-          <p>Manage lots, group developments, and keep your public profile current.</p>
-          <ol className="provider-access-steps" aria-label="Getting started">
-            <li><span>1</span><div><strong>Choose a profile</strong><small>Open a fictional provider workspace.</small></div></li>
-            <li><span>2</span><div><strong>Manage your land</strong><small>Update listings, groups, and highlights.</small></div></li>
-            <li><span>3</span><div><strong>Review your public page</strong><small>See what buyers can discover.</small></div></li>
-          </ol>
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a className="provider-sidebar-link" href="/"><MapPinLine aria-hidden="true" /> Open the map</a>
-        </aside>
-
-        <div className="provider-portal-main">
-          <header className="provider-portal-heading">
-            <p className="section-kicker">For owners, brokers, and developers</p>
-            <h1 id="client-access-title">Open your provider workspace</h1>
-            <p className="section-lead">Choose a sample profile or create one for this browser.</p>
-            <p className="demo-warning" role="note">
-              Demo access only. Choosing a profile is not a login and protects nothing. Do not enter real private information.
-            </p>
-          </header>
-          <section className="provider-access-grid" aria-labelledby="client-access-title">
-            <form
-              className="panel-form provider-access-card"
-              onSubmit={(event) => {
-                event.preventDefault();
-                const id = String(new FormData(event.currentTarget).get("providerId"));
-                const target = data.providers.find((item) => item.id === id);
-                if (target) enter(target);
-              }}
-            >
-              <span className="provider-card-icon" aria-hidden="true"><IdentificationCard /></span>
-              <h2>Open an existing profile</h2>
-              <p>Continue with one of the fictional providers.</p>
-              <label>Provider profile
-                <select name="providerId" required>
-                  {data.providers.map((item) => (
-                    <option key={item.id} value={item.id}>{item.name} ({KIND_LABELS[item.kind]})</option>
-                  ))}
-                </select>
-              </label>
-              <button className="primary-action" type="submit" disabled={!ready || data.providers.length === 0}>Open workspace</button>
-            </form>
-            <form
-              className="panel-form provider-access-card"
-              onSubmit={async (event) => {
-                event.preventDefault();
-                const values = new FormData(event.currentTarget);
-                const created: Provider = {
-                  id: crypto.randomUUID(),
-                  name: String(values.get("name")).trim(),
-                  kind: String(values.get("kind")) as ProviderKind,
-                  serviceArea: String(values.get("serviceArea") ?? "").trim() || undefined,
-                  staffReviewed: false,
-                  joinedAt: new Date().toISOString(),
-                };
-                await mutate((store) => store.addProvider(created));
-                enter(created);
-              }}
-            >
-              <span className="provider-card-icon" aria-hidden="true"><Plus /></span>
-              <h2>Create a sample profile</h2>
-              <p>Set up a local workspace to try the provider tools.</p>
-              <label>Business or owner name<input name="name" required maxLength={120} /></label>
-              <label>I am a
-                <select name="kind" defaultValue="owner">
-                  <option value="owner">Land owner</option>
-                  <option value="broker">Broker</option>
-                  <option value="developer">Developer</option>
-                </select>
-              </label>
-              <label>Service area (optional)<input name="serviceArea" maxLength={120} placeholder="e.g., Cebu" /></label>
-              <button className="primary-action" type="submit" disabled={!ready}>Create profile</button>
-            </form>
-          </section>
-        </div>
-      </div>
-    );
 
   const listings = data.properties.filter((item) => item.providerId === provider.id);
   const groups = data.groups.filter((item) => item.providerId === provider.id);
@@ -168,7 +80,6 @@ export function ClientDashboard() {
           <Link href={`/providers/${encodeURIComponent(provider.id)}`}><ArrowSquareOut aria-hidden="true" /> View public page</Link>
           <button type="button" onClick={() => { clearSession(); refreshSession(); }}><SignOut aria-hidden="true" /> Switch profile</button>
         </div>
-        {!isProductionMode ? <p className="provider-demo-note">Demo workspace. Changes stay in this browser when the remote repository is unavailable.</p> : null}
       </aside>
 
       <div className="provider-portal-main">

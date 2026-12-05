@@ -20,7 +20,6 @@ import {
   ROLE_LABELS,
   can,
   isStaff,
-  roleForPasscode,
   setSession,
   type StaffAction,
 } from "@/lib/session";
@@ -34,8 +33,8 @@ import type {
 } from "@/lib/types";
 import { useDataset } from "@/hooks/use-dataset";
 import { useSession } from "@/hooks/use-session";
-import { isProductionMode } from "@/lib/runtime-mode";
 import { StaffPropertyWorkspace } from "@/components/staff/staff-property-workspace";
+import { NotConnected } from "@/components/common/not-connected";
 
 type Tab = "properties" | "queue" | "flags" | "assisted" | "suspended" | "providers" | "activity";
 
@@ -43,7 +42,7 @@ const when = (iso: string) =>
   new Date(iso).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
 
 export function StaffConsole() {
-  const { data, ready, mutate } = useDataset();
+  const { data, ready, mutate, failed, error: dataError, retry } = useDataset();
   const [session, refreshSession] = useSession();
   const [tab, setTab] = useState<Tab>("properties");
   const [error, setError] = useState("");
@@ -69,7 +68,7 @@ export function StaffConsole() {
         refreshSession();
       })
       .catch((authError) => {
-        if (active && isProductionMode) {
+        if (active) {
           setError(authError instanceof Error ? authError.message : "Sign in could not be checked.");
         }
       })
@@ -90,47 +89,16 @@ export function StaffConsole() {
     );
   }
 
-  if (isProductionMode && !isStaff(session)) {
-    return (
-      <section className="page-section" aria-labelledby="staff-access-title">
-        <p className="section-kicker">Admin and employee access</p>
-        <h1 id="staff-access-title">Sign in to open the staff console</h1>
-        <p className="section-lead">Review listings, handle reports, and assist providers.</p>
-        <Link className="primary-action" href="/login">Sign in</Link>
-      </section>
-    );
-  }
+  if (failed) return <NotConnected onRetry={retry} detail={dataError} />;
 
   if (!isStaff(session))
     return (
       <section className="page-section" aria-labelledby="staff-access-title">
         <p className="section-kicker">Admin and employee access</p>
-        <h1 id="staff-access-title">Staff console</h1>
+        <h1 id="staff-access-title">Sign in to open the staff console</h1>
         <p className="section-lead">Review new listings, handle reports, and prepare assisted listings for clients.</p>
-        <p className="demo-warning" role="note">
-          Demo access only. The passcodes are public (“admin” for administrators, “staff” for employees) and are not security. Do not store real private data here.
-        </p>
-        <form
-          className="panel-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const values = new FormData(event.currentTarget);
-            const role = roleForPasscode(String(values.get("passcode")));
-            if (!role) {
-              setError("That passcode is not recognised. Use “admin” or “staff”.");
-              return;
-            }
-            setError("");
-            setSession({ role, name: String(values.get("name")).trim() || ROLE_LABELS[role] });
-            reloadLocal();
-            refreshSession();
-          }}
-        >
-          <label>Your display name<input name="name" required maxLength={60} autoComplete="name" placeholder="Shown on assisted listings and the activity log" /></label>
-          <label>Passcode<input name="passcode" type="password" required autoComplete="current-password" aria-describedby="staff-access-error" /></label>
-          <p id="staff-access-error" className="form-error" role="alert">{error}</p>
-          <button className="primary-action" type="submit">Open staff console</button>
-        </form>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <Link className="primary-action" href="/login">Sign in</Link>
       </section>
     );
 

@@ -1,9 +1,9 @@
-import type { SessionRole, StaffRole } from "@/lib/types";
+import type { SessionRole } from "@/lib/types";
 
 /**
- * Local demo session. This is a visible convenience for trying each role in
- * one browser. It is NOT authentication and must never guard real private
- * data: production roles need Django authentication and server-side authorization.
+ * UI mirror of the role returned by the Django API after email login. It drives
+ * what the interface shows; it is NOT authentication and never guards private
+ * data. Django enforces every remote read and write server-side.
  */
 export interface Session {
   role: SessionRole;
@@ -12,13 +12,7 @@ export interface Session {
   providerId?: string;
 }
 
-const KEY = "spl-demo-session";
-
-/** Documented local passcodes. Deliberately not secret. */
-const STAFF_PASSCODES: Record<string, StaffRole> = {
-  admin: "admin",
-  staff: "employee",
-};
+const KEY = "spl-session";
 
 export const ROLE_LABELS: Record<SessionRole, string> = {
   admin: "Administrator",
@@ -45,10 +39,6 @@ const EMPLOYEE_ACTIONS: readonly StaffAction[] = [
   "assist-listing",
   "suspend-listing",
 ];
-
-export function roleForPasscode(passcode: string): StaffRole | undefined {
-  return STAFF_PASSCODES[passcode.trim()];
-}
 
 export function can(session: Session | null, action: StaffAction): boolean {
   if (!session) return false;

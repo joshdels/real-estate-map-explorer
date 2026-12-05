@@ -14,7 +14,6 @@ import {
 import { PropertyMedia } from "@/components/property/property-media";
 import { PropertyNearby } from "@/components/property/property-nearby";
 import { AgentContactCard } from "@/components/property/agent-contact-card";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 function UtilityIcon({ name }: { name: string }) {
   const key = name.toLocaleLowerCase();
@@ -48,12 +47,7 @@ export function PropertyView({ id }: { id: string }) {
       </section>
     );
 
-  const suppliedImages = property.media?.images?.filter(Boolean) ?? [];
-  const images = suppliedImages.length > 0
-    ? suppliedImages
-    : isProductionMode
-      ? []
-      : [{ url: "/images/sample-aerial-lot-plan.webp", title: property.title, order: 1 }];
+  const images = property.media?.images?.filter(Boolean) ?? [];
   const mapHref = `/?property=${encodeURIComponent(property.id)}`;
   const utilities = Object.entries(property.utilities ?? {});
   const provider = data.providers.find((item) => item.id === property.providerId);
@@ -80,7 +74,6 @@ export function PropertyView({ id }: { id: string }) {
         <div className="detail-headline-main">
           <p className="detail-kicker">
             {PURPOSE_LABELS[property.purpose ?? "sale"]} · {TYPE_LABELS[property.propertyType ?? "lot"]}
-            {!isProductionMode ? " · Sample data" : ""}
           </p>
           <h1 className="detail-headline-title">{property.title}</h1>
           <p className="detail-headline-address">
@@ -183,7 +176,6 @@ export function PropertyView({ id }: { id: string }) {
           <PropertyNearby id={property.id} coordinates={property.coordinates} polygon={property.polygon} />
           <p className="detail-note">
             Lot boundaries are approximate and are not surveyed.
-            {!isProductionMode ? " This fictional sample must be independently verified." : ""}
           </p>
         </section>
         </div>

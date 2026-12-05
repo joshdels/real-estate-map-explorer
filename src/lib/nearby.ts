@@ -3,12 +3,12 @@ import type { Coordinate, Property } from "@/lib/types";
 /**
  * Nearby neighbourhood places for a lot detail page.
  *
- * Preferred source is live OpenStreetMap data through the Overpass API, so the
- * amenities and their distances are real for the lot's coordinates. The lot
- * itself is a fictional sample, but the surrounding map features are genuine
- * OSM data. When Overpass is unreachable (offline, blocked, rate limited) the
- * UI falls back to clearly-labelled illustrative sample points so the page
- * still works. Only the coordinates are ever sent to the external service.
+ * Places come from the Django backend (`GET /api/v1/properties/{id}/nearby`),
+ * which stores real OpenStreetMap amenities per listing and refreshes them in
+ * the background with Celery. The map reads them instantly from that cache
+ * instead of calling OpenStreetMap live. If the backend has not fetched a
+ * listing's places yet it responds with `source: "pending"`, and the caller
+ * retries shortly. No illustrative sample data is shown.
  */
 
 export type NearbyCategory =
@@ -40,7 +40,13 @@ export interface NearbyCategoryMeta {
 
 export interface NearbyResult {
   places: NearbyPlace[];
-  source: "osm" | "sample";
+  /**
+   * `osm`: real places served from the backend cache.
+   * `pending`: a background fetch was just enqueued; retry shortly.
+   * `empty`: the listing is unknown to the backend, or no places were found.
+   * `error`: the backend could not be reached.
+   */
+  source: "osm" | "pending" | "empty" | "error";
 }
 
 export const NEARBY_CATEGORIES: NearbyCategoryMeta[] = [
@@ -52,6 +58,8 @@ export const NEARBY_CATEGORIES: NearbyCategoryMeta[] = [
   { category: "health", label: "Healthcare", icon: "first-aid-kit" },
   { category: "finance", label: "Banks", icon: "bank" },
 ];
+
+const NEARBY_CATEGORY_SET = new Set<string>(NEARBY_CATEGORIES.map((c) => c.category));
 
 /**
  * Toggle one nearby category in a multi-select filter. An empty selection is
@@ -84,131 +92,81 @@ export function formatDistance(distanceM: number): string {
   return `${(distanceM / 1000).toFixed(1)} km`;
 }
 
-/** Title-case an OSM tag value like "fast_food" -> "Fast Food". */
-function humanize(value: string): string {
-  return value
-    .replace(/[_-]+/g, " ")
-    .replace(/\b\w/g, (c) => c.toUpperCase())
-    .trim();
+function apiBase(): string | null {
+  return process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") || null;
 }
 
-type OsmTags = Record<string, string>;
-
-/** Map an OSM element's tags to one of our categories, or null to drop it. */
-function classify(tags: OsmTags): { category: NearbyCategory; subtype: string } | null {
-  const amenity = tags.amenity;
-  const shop = tags.shop;
-  if (amenity === "cafe") return { category: "cafe", subtype: "Cafe" };
-  if (amenity === "restaurant") return { category: "dining", subtype: humanize(tags.cuisine ?? "restaurant") };
-  if (amenity === "fast_food") return { category: "dining", subtype: "Fast Food" };
-  if (amenity === "bank") return { category: "finance", subtype: "Bank" };
-  if (amenity === "atm") return { category: "finance", subtype: "ATM" };
-  if (amenity === "pharmacy") return { category: "health", subtype: "Pharmacy" };
-  if (amenity === "hospital") return { category: "health", subtype: "Hospital" };
-  if (amenity === "clinic" || amenity === "doctors") return { category: "health", subtype: "Clinic" };
-  if (amenity === "school") return { category: "school", subtype: "School" };
-  if (amenity === "kindergarten") return { category: "school", subtype: "Preschool" };
-  if (amenity === "college") return { category: "school", subtype: "College" };
-  if (amenity === "university") return { category: "school", subtype: "University" };
-  if (amenity === "bus_station") return { category: "transport", subtype: "Bus station" };
-  if (tags.highway === "bus_stop") return { category: "transport", subtype: "Bus stop" };
-  if (tags.railway === "station") return { category: "transport", subtype: "Station" };
-  if (shop === "supermarket") return { category: "groceries", subtype: "Supermarket" };
-  if (shop === "convenience") return { category: "groceries", subtype: "Convenience" };
-  if (shop === "grocery" || shop === "greengrocer") return { category: "groceries", subtype: "Grocery" };
-  return null;
+interface BackendNearbyPlace {
+  id: string;
+  name: string;
+  category: string;
+  subtype?: string;
+  coordinates: [number, number];
+  distanceM: number;
 }
 
-/** A readable default name when an OSM feature has no name tag. */
-function fallbackName(subtype: string): string {
-  return `${subtype} (unnamed)`;
-}
-
-const OVERPASS_ENDPOINTS = [
-  "https://overpass-api.de/api/interpreter",
-  "https://overpass.kumi.systems/api/interpreter",
-];
-
-/** Client-side cap per Overpass attempt before falling back. */
-const OVERPASS_TIMEOUT_MS = 12_000;
-
-/** How many places to keep per category, nearest first. */
-const PER_CATEGORY = 6;
-/** Search radius in metres. */
-const RADIUS_M = 2500;
-
-function overpassQuery(lat: number, lng: number): string {
-  const a = `(around:${RADIUS_M},${lat},${lng})`;
-  return `[out:json][timeout:20];(
-    node[amenity=school]${a};
-    node[amenity=kindergarten]${a};
-    node[amenity=college]${a};
-    node[amenity=university]${a};
-    node[amenity=cafe]${a};
-    node[amenity=restaurant]${a};
-    node[amenity=fast_food]${a};
-    node[amenity=bank]${a};
-    node[amenity=atm]${a};
-    node[amenity=pharmacy]${a};
-    node[amenity=hospital]${a};
-    node[amenity=clinic]${a};
-    node[amenity=doctors]${a};
-    node[amenity=bus_station]${a};
-    node[highway=bus_stop]${a};
-    node[railway=station]${a};
-    node[shop=supermarket]${a};
-    node[shop=convenience]${a};
-    node[shop=grocery]${a};
-  );out body ${PER_CATEGORY * NEARBY_CATEGORIES.length * 3};`;
-}
-
-interface OverpassElement {
-  id: number;
-  lat?: number;
-  lon?: number;
-  tags?: OsmTags;
-}
-
-function parseElements(
-  elements: OverpassElement[],
-  origin: Coordinate,
-): NearbyPlace[] {
-  const byCategory = new Map<NearbyCategory, NearbyPlace[]>();
-  const seen = new Set<string>();
-  for (const el of elements) {
-    if (typeof el.lat !== "number" || typeof el.lon !== "number" || !el.tags) continue;
-    const match = classify(el.tags);
-    if (!match) continue;
-    const name = el.tags.name?.trim() || fallbackName(match.subtype);
-    const key = `${match.category}:${name.toLocaleLowerCase()}`;
-    if (seen.has(key)) continue;
-    seen.add(key);
-    const coordinates: Coordinate = [el.lat, el.lon];
-    const list = byCategory.get(match.category) ?? [];
-    list.push({
-      id: `osm-${el.id}`,
-      name,
-      category: match.category,
-      subtype: match.subtype,
-      coordinates,
-      distanceM: distanceMeters(origin, coordinates),
-    });
-    byCategory.set(match.category, list);
+function toNearbyPlace(raw: BackendNearbyPlace): NearbyPlace | null {
+  if (
+    !raw ||
+    typeof raw.id !== "string" ||
+    !NEARBY_CATEGORY_SET.has(raw.category) ||
+    !Array.isArray(raw.coordinates) ||
+    raw.coordinates.length !== 2
+  ) {
+    return null;
   }
-  const places: NearbyPlace[] = [];
-  for (const { category } of NEARBY_CATEGORIES) {
-    const list = (byCategory.get(category) ?? []).sort((a, b) => a.distanceM - b.distanceM);
-    places.push(...list.slice(0, PER_CATEGORY));
-  }
-  return places;
+  return {
+    id: raw.id,
+    name: typeof raw.name === "string" ? raw.name : "",
+    category: raw.category as NearbyCategory,
+    subtype: typeof raw.subtype === "string" ? raw.subtype : "",
+    coordinates: [Number(raw.coordinates[0]), Number(raw.coordinates[1])],
+    distanceM: Number(raw.distanceM) || 0,
+  };
 }
 
-/** Cached entries persist in localStorage for this long before refetching. */
+/**
+ * Fetch a listing's nearby places from the backend cache. Resolves to
+ * `source: "pending"` while the backend is still building them, and
+ * `source: "error"` if the backend cannot be reached. Never returns sample data.
+ */
+export async function fetchNearbyPlaces(
+  property: Pick<Property, "id" | "coordinates">,
+  signal?: AbortSignal,
+): Promise<NearbyResult> {
+  const base = apiBase();
+  if (!base) return { places: [], source: "error" };
+
+  try {
+    const response = await fetch(
+      `${base}/api/v1/properties/${encodeURIComponent(property.id)}/nearby`,
+      { signal },
+    );
+    if (!response.ok) return { places: [], source: "error" };
+    const body = (await response.json()) as {
+      places?: BackendNearbyPlace[];
+      source?: string;
+    };
+    const places = (body.places ?? [])
+      .map(toNearbyPlace)
+      .filter((place): place is NearbyPlace => place !== null);
+    const source =
+      body.source === "osm" || body.source === "pending" || body.source === "empty"
+        ? body.source
+        : places.length > 0
+          ? "osm"
+          : "empty";
+    return { places, source };
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    return { places: [], source: "error" };
+  }
+}
+
+// --- Road routing (OSRM public demo, walking profile) ------------------------
+
+/** Cached route geometry persists in localStorage for this long. */
 const CACHE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
-
-function cacheKey(coordinates: Coordinate): string {
-  return `nearby:osm:${coordinates[0].toFixed(4)},${coordinates[1].toFixed(4)}`;
-}
 
 function readStored<T>(key: string): T | null {
   try {
@@ -233,72 +191,9 @@ function writeStored<T>(key: string, value: T): void {
   }
 }
 
-function readCache(coordinates: Coordinate): NearbyPlace[] | null {
-  return readStored<NearbyPlace[]>(cacheKey(coordinates));
-}
-
-function writeCache(coordinates: Coordinate, places: NearbyPlace[]): void {
-  writeStored(cacheKey(coordinates), places);
-}
-
 function routeCacheKey(from: Coordinate, to: Coordinate): string {
   return `nearby:route:${from[0].toFixed(4)},${from[1].toFixed(4)}>${to[0].toFixed(4)},${to[1].toFixed(4)}`;
 }
-
-/**
- * Fetch real nearby places from OpenStreetMap. Resolves to `source: "sample"`
- * with illustrative points when the lookup fails or returns nothing, so callers
- * always get something to show.
- */
-export async function fetchNearbyPlaces(
-  property: Pick<Property, "id" | "coordinates">,
-  signal?: AbortSignal,
-): Promise<NearbyResult> {
-  const [lat, lng] = property.coordinates;
-
-  const cached = readCache(property.coordinates);
-  if (cached && cached.length > 0) return { places: cached, source: "osm" };
-
-  const body = `data=${encodeURIComponent(overpassQuery(lat, lng))}`;
-
-  // Query the mirrors in parallel and take the first that returns places, so a
-  // single slow mirror cannot stall the lookup. Each attempt is time-bounded;
-  // if none succeed within the window we fall back to sample data.
-  const timeout = new AbortController();
-  const timer = setTimeout(() => timeout.abort(), OVERPASS_TIMEOUT_MS);
-  const onAbort = () => timeout.abort();
-  signal?.addEventListener("abort", onAbort);
-
-  const attempt = async (endpoint: string): Promise<NearbyPlace[]> => {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body,
-      signal: timeout.signal,
-    });
-    if (!response.ok) throw new Error(`Overpass ${response.status}`);
-    const json = (await response.json()) as { elements?: OverpassElement[] };
-    const places = parseElements(json.elements ?? [], property.coordinates);
-    if (places.length === 0) throw new Error("No Overpass elements");
-    return places;
-  };
-
-  try {
-    const places = await Promise.any(OVERPASS_ENDPOINTS.map(attempt));
-    writeCache(property.coordinates, places);
-    return { places, source: "osm" };
-  } catch (error) {
-    // The caller aborting (panel closed / new lot) should propagate.
-    if (signal?.aborted) throw error;
-    // Every mirror failed or timed out: show clearly-labelled sample data.
-    return { places: samplePlaces(property), source: "sample" };
-  } finally {
-    clearTimeout(timer);
-    signal?.removeEventListener("abort", onAbort);
-  }
-}
-
-// --- Road routing (OSRM public demo, walking profile) ------------------------
 
 const OSRM_ROUTE_URL = "https://router.project-osrm.org/route/v1/foot";
 const OSRM_TIMEOUT_MS = 8_000;
@@ -342,63 +237,4 @@ export async function fetchWalkingRoute(
     clearTimeout(timer);
     signal?.removeEventListener("abort", onAbort);
   }
-}
-
-// --- Illustrative fallback (used only when OSM cannot be reached) -------------
-
-const SAMPLE_NAMES: Record<NearbyCategory, [string, string][]> = {
-  school: [["Sample Elementary School", "School"], ["Sample National High School", "School"]],
-  transport: [["Sample jeepney terminal", "Transit"], ["Sample highway bus stop", "Bus stop"]],
-  dining: [["Sample carinderia", "Restaurant"], ["Sample roadside eatery", "Fast Food"]],
-  cafe: [["Sample coffee and bakeshop", "Cafe"], ["Sample corner cafe", "Cafe"]],
-  groceries: [["Sample public market", "Grocery"], ["Sample convenience store", "Convenience"]],
-  health: [["Sample barangay health center", "Clinic"], ["Sample community pharmacy", "Pharmacy"]],
-  finance: [["Sample rural bank", "Bank"], ["Sample ATM booth", "ATM"]],
-};
-
-function seed(text: string): number {
-  let hash = 2166136261;
-  for (let i = 0; i < text.length; i += 1) {
-    hash ^= text.charCodeAt(i);
-    hash = Math.imul(hash, 16777619);
-  }
-  return hash >>> 0;
-}
-
-function pseudoRandom(state: number): [number, number] {
-  let x = state || 1;
-  x ^= x << 13;
-  x ^= x >>> 17;
-  x ^= x << 5;
-  const next = x >>> 0;
-  return [next / 0xffffffff, next];
-}
-
-/** Deterministic illustrative points around the lot, one or two per category. */
-export function samplePlaces(property: Pick<Property, "id" | "coordinates">): NearbyPlace[] {
-  const [lat, lng] = property.coordinates;
-  let state = seed(property.id || "lot");
-  const places: NearbyPlace[] = [];
-  for (const { category } of NEARBY_CATEGORIES) {
-    const entries = SAMPLE_NAMES[category];
-    const list: NearbyPlace[] = [];
-    entries.forEach(([name, subtype], i) => {
-      let r1: number;
-      let r2: number;
-      [r1, state] = pseudoRandom(state);
-      [r2, state] = pseudoRandom(state);
-      const coordinates: Coordinate = [lat + (r1 - 0.5) * 0.024, lng + (r2 - 0.5) * 0.024];
-      list.push({
-        id: `${property.id}-${category}-${i}`,
-        name,
-        category,
-        subtype,
-        coordinates,
-        distanceM: distanceMeters(property.coordinates, coordinates),
-      });
-    });
-    list.sort((a, b) => a.distanceM - b.distanceM);
-    places.push(...list);
-  }
-  return places;
 }
