@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getCurrentUser, loginWithEmail, logoutFromDjango } from "@/lib/django-auth";
+import {
+  getCurrentUser,
+  loginWithEmail,
+  logoutFromDjango,
+  sessionFromDjangoUser,
+} from "@/lib/django-auth";
 
 const user = {
   pk: 1,
@@ -45,5 +50,14 @@ describe("Django authentication", () => {
       "https://api.example.test/api/v1/auth/logout/",
       { method: "POST", credentials: "include" },
     );
+  });
+
+  it("maps server roles and provider ownership into the UI session", () => {
+    expect(sessionFromDjangoUser({ ...user, role: "administrator" })).toEqual({
+      role: "admin",
+      name: "staff@example.test",
+    });
+    expect(sessionFromDjangoUser({ ...user, role: "client", provider_id: "provider-coastal" }))
+      .toEqual({ role: "client", name: "staff@example.test", providerId: "provider-coastal" });
   });
 });

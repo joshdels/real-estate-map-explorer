@@ -11,7 +11,6 @@ import {
 import { REPORT_REASONS, addReport } from "@/lib/local-records";
 import { shareListing } from "@/lib/share";
 import type { Property, Provider } from "@/lib/types";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 export function Stars({ rating }: { rating?: ProviderRating }) {
   if (!rating) return <span className="rating rating-empty">No reviews yet</span>;
@@ -84,14 +83,14 @@ export function ListingCard({
   provider?: Provider;
   rating?: ProviderRating;
 }) {
-  const image = property.media?.images?.[0] ?? (isProductionMode ? "" : "/images/sample-aerial-lot-plan.webp");
+  const image = property.media?.images?.[0];
   return (
     <article className="property-card listing-card">
       <Link className="property-card-button" href={`/property/${encodeURIComponent(property.id)}`}>
         <span className="property-card-media">
           {image ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={image} alt="" loading="lazy" />
+            <img src={image.url} alt={image.title} loading="lazy" />
           ) : null}
           <span className={`card-status status-${property.status.toLowerCase()}`}>{property.status}</span>
         </span>

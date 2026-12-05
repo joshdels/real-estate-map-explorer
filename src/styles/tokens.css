@@ -27,4 +27,5 @@
   --color-night: #171b45;
   --color-gold: #b7791f;
   --content-width: 1160px;
+  --staff-width: min(1600px, calc(100% - 48px));
 }

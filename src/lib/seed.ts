@@ -1,7 +1,9 @@
-import seedJson from "../../public/data/data.json";
 import type { Dataset } from "@/lib/types";
-import { datasetForMode, isProductionMode } from "@/lib/runtime-mode";
-import { validateDataset } from "@/lib/validation";
+import { emptyDataset } from "@/lib/empty-dataset";
 
-/** The bundled fictional dataset, validated once. Safe on server and client. */
-export const seedDataset: Dataset = datasetForMode(validateDataset(seedJson), isProductionMode);
+/**
+ * First-paint skeleton. The product ships no fictional listings: the live
+ * dataset is loaded from the Django backend at runtime. Server render and the
+ * first client paint both use this empty dataset so hydration matches.
+ */
+export const seedDataset: Dataset = emptyDataset;

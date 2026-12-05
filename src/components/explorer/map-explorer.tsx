@@ -2,7 +2,6 @@
 
 import { useEffect } from "react";
 import { brand } from "@/lib/brand";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 export function MapExplorer({ workspaceMode = false, mapOnly = false }: { workspaceMode?: boolean; mapOnly?: boolean }) {
   useEffect(() => {
@@ -40,8 +39,8 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
             <i className="ph ph-list" aria-hidden="true" /> List
           </button>
         </div>
-        <a className="site-nav-link map-nav-login" href="/login">Login</a>
-        <a className="nav-cta" href="/become-a-provider">Become a Provider</a>
+        <a id="map-auth-link" className="site-nav-link map-nav-login" href="/login">Login</a>
+        <a id="map-provider-cta" className="nav-cta" href="/become-a-provider">Become a Provider</a>
         {/* CSS-only menu (native <details>): no React state, keeps this markup
             declarative. Links are plain anchors so the explorer re-attaches. */}
         <details className="map-menu">
@@ -52,13 +51,16 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
             <a href="/homepage" role="menuitem">Home</a>
             <a href="/" role="menuitem">Map</a>
             <a href="/providers" role="menuitem">Providers</a>
-            <a href="/become-a-provider" role="menuitem">Become a Provider</a>
-            <a href="/login" role="menuitem">Login</a>
+            <a id="map-menu-provider" href="/become-a-provider" role="menuitem">Become a Provider</a>
+            <a id="map-menu-auth" href="/login" role="menuitem">Login</a>
           </div>
         </details>
         {/* eslint-enable @next/next/no-html-link-for-pages */}
       </nav>
     </header>
+    <button id="map-new-property" className="map-new-property" type="button" hidden>
+      <i className="ph ph-plus" aria-hidden="true" /> New property
+    </button>
     <div className="map-area-filter" aria-label="Filter map by location">
       <label><span className="sr-only">Province</span><select id="map-filter-province" defaultValue=""><option value="">All provinces</option></select></label>
       <label><span className="sr-only">City or municipality</span><select id="map-filter-city" defaultValue="" disabled><option value="">All cities</option></select></label>
@@ -130,6 +132,15 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         <span>Visit Page</span>
       </a>
     </section>
+    <aside id="nearby-map-panel" className="nearby-map-panel" aria-labelledby="nearby-map-title" aria-hidden="true">
+      <header>
+        <div><h2 id="nearby-map-title">Routes</h2></div>
+        <button id="nearby-map-close" type="button" aria-label="Close nearby places"><i className="ph ph-x" aria-hidden="true" /></button>
+      </header>
+      <p id="nearby-map-status" className="nearby-map-status" role="status" aria-live="polite"></p>
+      <div id="nearby-map-filters" className="nearby-map-filters" role="group" aria-label="Filter nearby places by category"></div>
+      <div id="nearby-map-list" className="nearby-map-list"></div>
+    </aside>
     <aside id="admin-panel" className="admin-panel" aria-labelledby="admin-title" aria-hidden="true">
       <header className="admin-header">
         <div><h1 id="admin-title">Lot plan listing workspace</h1><p>Add land details, photos, and an approximate map boundary</p></div>
@@ -138,75 +149,52 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
       <nav className="admin-tabs" aria-label="Admin sections">
         <button type="button" data-admin-tab="properties" className="is-active">Lots</button>
         <button type="button" data-admin-tab="utilities">Utilities</button>
-        <button type="button" data-admin-tab="routes">Routes</button>
-        <button type="button" data-admin-tab="locations">Locations</button>
-        <button type="button" data-admin-tab="reports">Reports</button>
       </nav>
       <div className="admin-scroll">
         <section data-admin-view="properties">
           <form id="property-form" className="admin-form">
-            <h2>Create your lot plan listing</h2><p className="form-help">Add clear land details and an approximate boundary. Lot plans are open listing data, not surveyed plans, and remain unverified.</p>
-            <label>Listed by<select id="property-provider" name="providerId" required></select></label>
-            <label>Listing group (optional)<select id="property-group" name="groupId"></select></label>
-            <div className="form-grid"><label>Offer<select name="purpose"><option value="sale">For sale</option></select></label><label>Land type<select name="propertyType"><option value="lot">Lot plan or open development land</option></select></label></div>
-            <label>Listing title<input name="title" required placeholder="e.g., LOT 003" /></label>
-            <label>Street name<input name="address" required placeholder="e.g., Maharlika Avenue" /></label>
-            <fieldset><legend>Approximate lot boundary</legend><div id="boundary-points" className="point-list"></div>
-              <button id="pin-boundary" className="outline-button" type="button"><i className="ph ph-map-pin-plus" aria-hidden="true" /> Start pinning on map</button>
-              <p className="form-help">Add at least three points, then press “Finish boundary”. The region, province, and city are filled in from the location of the pins.</p>
-            </fieldset>
-            <div className="form-grid"><label>Area<input name="area" required placeholder="500 sqm" /></label><label>Price (PHP)<input name="price" required type="number" min="0" step="1" placeholder="2500000" /></label></div>
-            <label>Measurements<input name="measurements" placeholder="25m × 20m" /></label>
-            <div className="form-grid"><label>Intended land use<input name="landUse" maxLength={80} placeholder="Residential development" /></label><label>Terrain<input name="terrain" maxLength={80} placeholder="Level, sloping, or rolling" /></label></div>
-            <label>Road access<input name="roadAccess" maxLength={120} placeholder="Paved barangay road along the west boundary" /></label>
-            <label>Status<select name="status"><option>Available</option><option>Reserved</option><option>Sold</option></select></label>
-            <label>Description<textarea name="description" rows={4} placeholder="Road access, utilities, terrain, and development potential"></textarea></label>
-            <fieldset><legend>Land media</legend>
-              <label>360° panorama image URL<input name="panoramaUrl" type="url" placeholder="https://example.com/panorama.jpg" /></label>
-              <label>Drone / aerial video URL<input name="aerialVideoUrl" type="url" placeholder="YouTube or direct video URL" /></label>
-              <label>Site walkthrough video URL<input name="walkthroughVideoUrl" type="url" placeholder="YouTube or direct video URL" /></label>
-              <label>Lot image URLs<textarea name="images" rows={5} placeholder={"https://example.com/road-frontage.jpg\nhttps://example.com/lot-view.jpg"}></textarea></label>
-            </fieldset>
-            <label className="authority-confirmation"><input name="authorityConfirmed" type="checkbox" required /><span>I am the owner or have permission to advertise this land, and the information I supplied is accurate to the best of my knowledge.</span></label>
-            <button className="save-button" type="submit">Submit lot listing</button>
+            <h2>Add a new lot</h2><p className="form-help">Draw the approximate boundary first. Nearby lot plans appear on the map so you can avoid overlaps.</p>
+            <details className="create-section" open><summary><span>1. Draw the lot boundary</span><i className="ph ph-caret-down" aria-hidden="true" /></summary><div className="create-section-body"><div id="boundary-points" className="point-list"></div>
+              <div className="boundary-actions"><button id="pin-boundary" className="outline-button" type="button"><i className="ph ph-map-pin-plus" aria-hidden="true" /> Start drawing</button><button id="clear-boundary" className="secondary-button" type="button" hidden><i className="ph ph-trash" aria-hidden="true" /> Clear points</button></div>
+              <p className="form-help">Add at least three points, then press “Finish boundary”. Violet outlines are neighboring lots. These are approximate and not surveyed.</p>
+              <p id="boundary-overlap-status" className="boundary-overlap-status" role="status" aria-live="polite">No boundary drawn yet.</p></div>
+            </details>
+            <details className="create-section" open><summary><span>2. Listing basics</span><i className="ph ph-caret-down" aria-hidden="true" /></summary><div className="create-section-body">
+              <p className="form-help">Name the lot and choose who manages the listing.</p>
+              <label>Listing title<input name="title" required placeholder="e.g., LOT 003" /></label>
+              <label>Street name<input name="address" required placeholder="e.g., Maharlika Avenue" /></label>
+              <label>Listed by<select id="property-provider" name="providerId"></select></label>
+              <label>Listing group (optional)<select id="property-group" name="groupId"></select></label>
+              <div className="form-grid"><label>Offer<select name="purpose"><option value="sale">For sale</option></select></label><label>Status<select name="status"><option>Available</option><option>Reserved</option><option>Sold</option></select></label></div>
+              <label>Land type<select name="propertyType"><option value="lot">Lot plan or open development land</option></select></label>
+            </div></details>
+            <details className="create-section" open><summary><span>3. Lot details</span><i className="ph ph-caret-down" aria-hidden="true" /></summary><div className="create-section-body">
+              <p className="form-help">Add the information buyers need to compare this land.</p>
+              <div className="form-grid"><label>Area<input name="area" required placeholder="500 sqm" /></label><label>Price (PHP)<input name="price" required type="number" min="0" step="1" placeholder="2500000" /></label></div>
+              <label>Measurements<input name="measurements" placeholder="25m × 20m" /></label>
+              <label>Intended land use<input name="landUse" maxLength={80} placeholder="Residential development" /></label>
+              <label>Road access<input name="roadAccess" maxLength={120} placeholder="Paved barangay road along the west boundary" /></label>
+              <label>Description<textarea name="description" rows={4} placeholder="Road access, utilities, and development potential"></textarea></label>
+            </div></details>
+            <details className="create-section" open><summary><span>4. Photos and views <small>(optional)</small></span><i className="ph ph-caret-down" aria-hidden="true" /></summary><div className="create-section-body">
+              <p className="form-help">Add buyer-facing photos, 360 views, or video links.</p>
+              <label>Photos in display order<textarea name="images" rows={5} placeholder={"Road frontage | https://example.com/road-frontage.jpg\nLot view | https://example.com/lot-view.jpg"}></textarea></label>
+              <label>Drone / aerial video link<input name="aerialVideoUrl" type="url" placeholder="YouTube, Vimeo, or embedded video link" /></label>
+              <label>Site walkthrough video link<input name="walkthroughVideoUrl" type="url" placeholder="YouTube, Vimeo, or embedded video link" /></label>
+              <div className="media-subsection"><strong>360 views</strong><p className="form-help">Place each view on the map, then add its title and embedded link.</p><div id="new-360-list" className="panorama-edit-list"></div>
+              <button id="add-new-360-point" className="outline-button" type="button"><i className="ph ph-map-pin-plus" aria-hidden="true" /> Add 360 view on map</button></div>
+            </div></details>
+            <button className="save-button" type="submit">Save lot</button>
           </form>
           <p id="property-form-status" className="form-help" role="status" aria-live="polite"></p>
-          <div><h2>Listings in this workspace</h2><div id="property-feed" className="admin-feed"></div></div>
         </section>
         <section data-admin-view="utilities" hidden>
           <form id="utilities-form" className="admin-form">
-            <h2><i className="ph ph-lightning" aria-hidden="true" /> Utility services</h2><p className="form-help">Comma-separated options are applied to newly created lot listings.</p>
-            <label>Electricity options<input name="Electricity" placeholder="Sample Provincial Electric Cooperative, Solar-ready" /></label>
-            <label>Water options<input name="Water" placeholder="Sample City Water District, Deepwell" /></label>
-            <label>Internet and mobile options<input name="Internet and mobile" placeholder="Sample FiberOne, Mobile data only" /></label>
-            <label>Road access options<input name="Road access" placeholder="Concrete public road, Gravel access road" /></label>
+            <h2><i className="ph ph-lightning" aria-hidden="true" /> Utility services</h2><p className="form-help">Add each option as a chip. Saved options are reused as suggestions and applied to new lot listings.</p>
+            <div id="utility-fields" className="utility-fields"></div>
+            <datalist id="utility-suggestions"></datalist>
             <button className="save-button" type="submit">Save utility options</button>
           </form>
-        </section>
-        <section data-admin-view="routes" hidden>
-          <form id="route-form" className="admin-form">
-            <h2><i className="ph ph-road-horizon" aria-hidden="true" /> Manual routes</h2><p className="form-help">Attach a destination to a lot. The application draws a direct reference line.</p>
-            <label>Lot<select id="route-property" name="propertyId" required></select></label>
-            <label>Destination<select id="route-destination" name="destinationId" required></select></label>
-            <button className="save-button" type="submit">Add route</button>
-          </form>
-          <div id="route-feed" className="admin-feed"></div>
-        </section>
-        <section data-admin-view="locations" hidden>
-          <form id="location-form" className="admin-form">
-            <h2><i className="ph ph-map-pin" aria-hidden="true" /> Destination points</h2><p className="form-help">Save schools, banks, stores, and landmarks for route planning.</p>
-            <label>Name<input name="name" required placeholder="e.g., Eastern Samar State University" /></label>
-            <label>Type<select name="type"><option value="school">School</option><option value="bank">Bank</option><option value="store">Store / Mall</option><option value="landmark">Landmark</option></select></label>
-            <div className="form-grid"><label>Latitude<input name="lat" required type="number" step="any" /></label><label>Longitude<input name="lng" required type="number" step="any" /></label></div>
-            <button id="use-map-location" className="outline-button" type="button"><i className="ph ph-map-pin" aria-hidden="true" /> Pick location on map</button>
-            <button className="save-button" type="submit">Save destination point</button>
-          </form>
-          <div><h2>Saved destinations</h2><div id="location-feed" className="admin-feed"></div></div>
-        </section>
-        <section data-admin-view="reports" hidden>
-          <h2><i className="ph ph-flag" aria-hidden="true" /> Reported listings</h2>
-          <p className="form-help">Listings flagged by visitors for sexual, inappropriate, or fraudulent content. Review each one and mark it reviewed when resolved. Reports are stored in this browser only. The <a href="/staff">staff console</a> has the full moderation queue.</p>
-          <div id="report-feed" className="admin-feed"></div>
         </section>
       </div>
     </aside>
@@ -217,11 +205,70 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
       <p id="collapsed-property-title" className="collapsed-property-title" aria-hidden="true"></p>
       <button id="close-details" className="close-button" type="button" aria-label="Close lot details"><i className="ph ph-x" aria-hidden="true" /></button>
       <div id="property-details-content" className="details-scroll" role="region" aria-label="Lot details" tabIndex={0}>
-        <h1 id="property-title">Lot details</h1>
+        <div className="details-title-row">
+          <h1 id="property-title">Lot details</h1>
+          <button id="detail-quick-edit" className="detail-quick-edit" type="button" hidden>
+            <i className="ph ph-pencil-simple" aria-hidden="true" /> Edit
+          </button>
+        </div>
         <p id="property-address" className="property-address"></p>
+        <figure id="property-cover" className="property-cover" hidden>
+          <button id="property-cover-button" className="property-cover-button" type="button">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img id="property-cover-image" className="property-cover-image" alt="" loading="lazy" />
+          </button>
+          <button id="property-cover-more" className="property-cover-more" type="button">
+            <i className="ph ph-images" aria-hidden="true" /> <span id="property-cover-more-label">View more photos</span>
+          </button>
+        </figure>
+        <form id="property-quick-edit" className="property-quick-edit" hidden>
+          <p className="property-quick-edit-intro">Update the listing information shown to buyers.</p>
+          <label>Listing title<input name="title" required maxLength={120} /></label>
+          <label>Address<input name="address" required maxLength={180} /></label>
+          <div className="quick-edit-grid">
+            <label>Area<input name="area" required maxLength={80} /></label>
+            <label>Price<input name="price" required type="number" min="0" step="1" inputMode="numeric" /></label>
+          </div>
+          <label>Status<select name="status" required><option value="Available">Available</option><option value="Reserved">Reserved</option><option value="Sold">Sold</option></select></label>
+          <label>Description<textarea name="description" rows={5} maxLength={1200} /></label>
+          <div className="quick-edit-media-group" aria-label="Listing photos and views">
+            <fieldset className="quick-edit-media-card">
+              <legend>Manage photos</legend>
+              <div id="quick-edit-photo-list" className="photo-edit-list"></div>
+              <label className="photo-upload">Add photos<input name="images" type="file" accept="image/jpeg,image/png,image/webp" multiple /></label>
+              <p id="quick-edit-image-count">No saved images.</p>
+            </fieldset>
+            <fieldset className="quick-edit-media-card">
+              <legend>Manage 360 views</legend>
+              <div className="panorama-edit-list" id="quick-edit-360-list"></div>
+              <button id="add-360-point" className="outline-button" type="button"><i className="ph ph-map-pin-plus" aria-hidden="true" /> Add 360 view on map</button>
+              <p id="quick-edit-360-note">Click the button, then click the map to place one or more white circles.</p>
+            </fieldset>
+            <fieldset className="quick-edit-media-card">
+              <legend>Drone video</legend>
+              <label>Drone video link<input name="aerialVideoUrl" type="url" inputMode="url" placeholder="https://..." /></label>
+            </fieldset>
+            <fieldset className="quick-edit-media-card">
+              <legend>Walkthrough</legend>
+              <label>Walkthrough link<input name="walkthroughVideoUrl" type="url" inputMode="url" placeholder="https://..." /></label>
+            </fieldset>
+          </div>
+          <div className="quick-edit-boundary">
+            <button id="edit-plot-points" className="outline-button" type="button"><i className="ph ph-polygon" aria-hidden="true" /> Edit plot points</button>
+            <p id="edit-plot-note">Move existing corners or add a new corner on the map.</p>
+          </div>
+          <div className="quick-edit-actions">
+            <button className="save-button" type="submit">Save changes</button>
+            <button id="cancel-quick-edit" className="secondary-button" type="button">Cancel</button>
+          </div>
+          <div className="quick-edit-archive">
+            <div><strong>Archive listing</strong><p>Keep this property saved but hide it from the public map.</p></div>
+            <button id="archive-listing" className="archive-listing-button" type="button"><i className="ph ph-archive" aria-hidden="true" /> Archive</button>
+          </div>
+        </form>
         <dl className="property-facts">
           <div><dt>Area</dt><dd id="property-area"></dd></div><div><dt>Price</dt><dd id="property-price"></dd></div>
-          <div><dt>Measurements</dt><dd id="property-measurements"></dd></div><div><dt>Status</dt><dd><span id="property-status" className="status-pill"></span></dd></div>
+          <div><dt>Status</dt><dd><span id="property-status" className="status-pill"></span></dd></div>
         </dl>
         <div id="property-media" className="feature-grid" aria-label="Lot tools"></div>
         <div className="detail-actions">
@@ -232,17 +279,7 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         <p id="detail-action-note" className="detail-action-note" role="status" aria-live="polite" hidden></p>
         <section className="detail-section"><h2>Description</h2><p id="property-description"></p></section>
         <section className="detail-section"><h2><i className="ph ph-lightning" aria-hidden="true" /> Utilities available</h2><dl id="property-utilities" className="detail-list"></dl></section>
-        <section className="detail-section"><h2><i className="ph ph-images" aria-hidden="true" /> Images</h2><div id="property-images" className="property-image-grid"></div><p id="property-images-empty" className="detail-empty" hidden>No images yet.</p></section>
-        <section className="detail-section"><h2><i className="ph ph-globe" aria-hidden="true" /> 360° Views</h2><div id="property-panorama-list" className="panorama-list"></div><p id="property-panorama-empty" className="detail-empty" hidden>No 360° views yet.</p></section>
-        <section className="detail-section"><h2><i className="ph ph-path" aria-hidden="true" /> Nearby routes</h2><ul id="property-routes" className="route-list"></ul></section>
-        <section className="detail-section">
-          <h2><i className="ph ph-map-pin" aria-hidden="true" /> Location</h2>
-          <button id="property-minimap" className="property-minimap" type="button" aria-label="Open this lot on the full map">
-            <img id="property-minimap-image" alt="" loading="lazy" />
-            <i className="ph ph-map-pin property-minimap-pin" aria-hidden="true" />
-            <span className="property-minimap-caption">Approximate location — tap to open the full map.</span>
-          </button>
-        </section>
+        <section className="detail-section panorama-section"><h2><i className="ph ph-globe-hemisphere-west" aria-hidden="true" /> 360 views</h2><p className="panorama-section-intro">Look around from points captured on the lot.</p><div id="property-panorama-list" className="panorama-list"></div><p id="property-panorama-empty" className="detail-empty" hidden>No 360 views yet.</p></section>
         <button id="detail-report" className="detail-action detail-action-report detail-report-action" type="button">
           <i className="ph ph-flag" aria-hidden="true" /> Report this listing
         </button>
@@ -255,7 +292,6 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
             <button type="button" data-report-reason="Other">Other</button>
           </div>
         </div>
-        {!isProductionMode ? <p className="data-note">Property information shown here is sample content and must be independently verified.</p> : null}
       </div>
     </aside>
     <div id="admin-dialog" className="dialog-backdrop" hidden>
@@ -264,19 +300,17 @@ export function MapExplorer({ workspaceMode = false, mapOnly = false }: { worksp
         <h2 id="admin-access-title">List your lot plan</h2>
         <p className="signup-intro">Create an account, add your land information and images, and place its approximate lot plan on the map.</p>
         <ol className="signup-steps" aria-label="How lot listing works"><li><b>1</b><span>Sign in securely</span></li><li><b>2</b><span>Add accurate land details</span></li><li><b>3</b><span>Submit your listing</span></li></ol>
-        <p id="auth-status" className="auth-status">{isProductionMode ? "Sign in with your email and password." : "Sign in with your email and password, or use a local demo passcode."}</p>
+        <p id="auth-status" className="auth-status">Sign in with your email and password.</p>
         <a id="django-sign-in" className="primary-button auth-login-link" href="/login">Sign in with email</a>
         <button id="django-sign-out" className="outline-button" type="button" hidden>Sign out</button>
-        <div className="auth-divider" hidden={isProductionMode}><span>or local access</span></div>
-        <form id="admin-access-form" hidden={isProductionMode}><input name="username" type="text" value="local-admin" autoComplete="username" readOnly hidden /><label className="dialog-label">Passcode (demo: “admin” or “staff”)<input id="admin-passcode" type="password" required autoComplete="current-password" /></label><p id="admin-access-error" className="form-error" role="alert"></p><button className="primary-button" type="submit">Open listing workspace</button></form>
         <p className="form-help">Listing as a client? <a href="/dashboard">Open the client dashboard</a> to manage your listings and groups.</p>
       </section>
     </div>
     <div id="media-dialog" className="media-backdrop" hidden>
       <section className="media-dialog" role="dialog" aria-modal="true" aria-labelledby="media-title">
-        <header><div><span className="panel-kicker">Lot media</span><h2 id="media-title">Media viewer</h2></div><button id="close-media" type="button" aria-label="Close media viewer"><i className="ph ph-x" aria-hidden="true" /></button></header>
-        <div id="media-stage" className="media-stage"></div>
+        <header><div><h2 id="media-title">Media viewer</h2></div><button id="close-media" type="button" aria-label="Close media viewer"><i className="ph ph-x" aria-hidden="true" /></button></header>
         <p id="media-caption" className="media-caption"></p>
+        <div id="media-stage" className="media-stage"></div>
       </section>
     </div>
     <noscript><p className="fatal-message">JavaScript is required to use the interactive lot plan map.</p></noscript>

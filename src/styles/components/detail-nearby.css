@@ -52,11 +52,51 @@
   }
 }
 .nearby-popup .maplibregl-popup-content {
-  padding: 8px 12px;
-  border-radius: 10px;
-  box-shadow: 0 8px 22px rgb(14 18 46 / 28%);
+  min-width: 180px;
+  padding: 10px 34px 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 18%, white);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgb(14 18 46 / 30%);
 }
-.nearby-popup .maplibregl-popup-tip { display: none; }
+.nearby-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: #fff;
+  filter: drop-shadow(0 3px 2px rgb(14 18 46 / 18%));
+}
+.nearby-popup .maplibregl-popup-close-button {
+  top: 5px;
+  right: 5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--color-muted);
+  font-size: 1.1rem;
+}
+.nearby-popup .maplibregl-popup-close-button:hover { background: var(--color-tint); }
+/* Hover card: category icon badge, place name, then distance. */
+.nearby-popup-card {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  --cat: var(--color-brand);
+}
+.nearby-popup-card-school { --cat: #2f73d8; }
+.nearby-popup-card-transport { --cat: #6f78f0; }
+.nearby-popup-card-dining { --cat: #e0457b; }
+.nearby-popup-card-cafe { --cat: #8a5a2b; }
+.nearby-popup-card-groceries { --cat: #2f9e52; }
+.nearby-popup-card-health { --cat: #e5484d; }
+.nearby-popup-card-finance { --cat: #8a4fd8; }
+.nearby-popup-icon {
+  display: grid;
+  width: 30px;
+  height: 30px;
+  flex: 0 0 auto;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--cat);
+  color: #fff;
+  font-size: 1rem;
+}
 .nearby-popup-name {
   display: block;
   color: var(--color-ink-strong);
@@ -65,7 +105,7 @@
 }
 .nearby-popup-meta {
   display: block;
-  margin-top: 2px;
+  margin-top: 1px;
   color: var(--color-muted);
   font-size: 0.76rem;
   font-weight: 700;
@@ -74,16 +114,21 @@
 .nearby-pin:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .nearby-pin {
   display: grid;
-  width: 26px;
-  height: 26px;
+  width: 38px;
+  height: 38px;
   place-items: center;
-  border: 2px solid #fff;
+  border: 2.5px solid #fff;
   border-radius: 50%;
   background: var(--color-brand);
   color: #fff;
-  box-shadow: 0 2px 6px rgb(14 18 46 / 35%);
-  font-size: 0.85rem;
+  box-shadow: 0 3px 9px rgb(14 18 46 / 40%);
+  font-size: 1.15rem;
 }
+.nearby-pin > .ph { transition: transform 120ms ease; }
+.nearby-pin:hover > .ph,
+.nearby-pin:focus-visible > .ph { transform: scale(1.12); }
+.nearby-pin:hover,
+.nearby-pin:focus-visible { z-index: 5; }
 .nearby-pin-school { background: #2f73d8; }
 .nearby-pin-transport { background: #6f78f0; }
 .nearby-pin-dining { background: #e0457b; }
@@ -91,6 +136,61 @@
 .nearby-pin-groceries { background: #2f9e52; }
 .nearby-pin-health { background: #e5484d; }
 .nearby-pin-finance { background: #8a4fd8; }
+.route-origin-pin {
+  width: 58px;
+  height: 68px;
+  z-index: 12;
+  filter: drop-shadow(0 8px 10px rgb(14 18 46 / 42%));
+  pointer-events: none;
+}
+.route-origin-pin::after {
+  position: absolute;
+  right: 12px;
+  bottom: 2px;
+  left: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgb(14 18 46 / 28%);
+  content: "";
+  filter: blur(4px);
+}
+.route-origin-pin-body {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  display: grid;
+  width: 50px;
+  height: 50px;
+  place-items: center;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--color-night);
+  color: #fff;
+  font-size: 1.45rem;
+}
+.route-origin-pin-body::after {
+  position: absolute;
+  bottom: -16px;
+  left: 11px;
+  width: 20px;
+  height: 20px;
+  border-right: 4px solid #fff;
+  border-bottom: 4px solid #fff;
+  background: var(--color-night);
+  content: "";
+  transform: rotate(45deg);
+}
+.route-origin-pin-accent {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 14px;
+  height: 14px;
+  z-index: 1;
+  border: 3px solid var(--color-night);
+  border-radius: 50%;
+  background: var(--color-neon);
+}
 /* Grouped place badge: category colour and icons identify what is inside. The
    icon row sits above the count so the cluster stays compact on the map. */
 .nearby-cluster {
@@ -143,7 +243,7 @@
 }
 .detail-nearby-chip {
   display: inline-flex;
-  min-height: 36px;
+  min-height: 40px;
   align-items: center;
   gap: 6px;
   padding: 0 13px;
@@ -161,6 +261,13 @@
   background: var(--color-brand);
   color: #fff;
 }
+.detail-nearby-chip-school[aria-pressed="true"] { border-color: #2f73d8; background: #2f73d8; }
+.detail-nearby-chip-transport[aria-pressed="true"] { border-color: #5963d8; background: #5963d8; }
+.detail-nearby-chip-dining[aria-pressed="true"] { border-color: #d63870; background: #d63870; }
+.detail-nearby-chip-cafe[aria-pressed="true"] { border-color: #7b4b22; background: #7b4b22; }
+.detail-nearby-chip-groceries[aria-pressed="true"] { border-color: #258948; background: #258948; }
+.detail-nearby-chip-health[aria-pressed="true"] { border-color: #d83d45; background: #d83d45; }
+.detail-nearby-chip-finance[aria-pressed="true"] { border-color: #7a43c7; background: #7a43c7; }
 .detail-nearby-chip-count {
   display: inline-grid;
   place-items: center;

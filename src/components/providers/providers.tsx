@@ -12,11 +12,11 @@ import {
 } from "@/lib/listings";
 import type { Property } from "@/lib/types";
 import { ListingCard, Stars } from "@/components/listings/listing-card";
-import { ProviderMasterplan } from "@/components/providers/provider-masterplan";
+import { NotConnected } from "@/components/common/not-connected";
 import { useDataset } from "@/hooks/use-dataset";
 
 export function ProvidersDirectory() {
-  const { data } = useDataset();
+  const { data, failed, error, retry } = useDataset();
   const ranked = rankedProviders(data);
   const [query, setQuery] = useState("");
 
@@ -29,6 +29,8 @@ export function ProvidersDirectory() {
         .some((field) => field!.toLowerCase().includes(term)),
     );
   }, [ranked, query]);
+
+  if (failed) return <NotConnected onRetry={retry} detail={error} />;
 
   return (
     <section className="page-section" aria-labelledby="directory-title">
@@ -131,10 +133,6 @@ export function ProviderProfile({ id }: { id: string }) {
           </p>
         </div>
       </section>
-
-      {provider.id === "provider-coastal" && listings.length > 0 ? (
-        <ProviderMasterplan listings={listings} />
-      ) : null}
 
       {featured.length > 0 ? (
         <section className="page-section" aria-labelledby="featured-title">

@@ -1,6 +1,6 @@
 ---
 name: boundaries
-description: Rebuild the simplified PSA / NAMRIA administrative boundary index for the area filter, or load the boundaries into Postgres/PostGIS (local or hosted Supabase). Use when boundary data changes, area search is wrong, or the user asks to load boundaries into the database.
+description: Rebuild the simplified PSA / NAMRIA administrative boundary index for the area filter, or load the boundaries into the Django Postgres/PostGIS database (local or hosted). Use when boundary data changes, area search is wrong, or the user asks to load boundaries into the database.
 ---
 
 # Administrative boundaries
@@ -18,20 +18,20 @@ Output in `public/data/boundaries/` (about 4 MB): `index.json` (names, codes, pa
 
 After a rebuild, recompute `adminArea` for seed listings if codes or names changed (see the `seed-data` skill).
 
-## Load into Postgres / Supabase
+## Load into Postgres / PostGIS
 
-This writes to a database. Confirm the target with the user before running against a hosted project.
+This writes to the Django PostGIS database. Confirm the target with the user before running against a hosted/shared database.
 
-1. Apply `supabase/migrations/20261115000000_create_admin_boundaries.sql` (Supabase CLI `supabase db push`, or paste it in the SQL editor).
-2. Run the loader with the connection string in the environment, never on disk:
+1. Apply the backend boundary migration `20261115000000` (`make migrate` in `real-estate-map-explorer-backend`, or run it directly against the database).
+2. Run the loader with the same `DATABASE_URL` the backend uses, in the environment, never on disk:
 
    ```bash
-   # Local Supabase
-   SUPABASE_DB_URL='postgresql://postgres:postgres@127.0.0.1:54322/postgres' \
+   # Local PostGIS (match the backend's DATABASE_URL)
+   DATABASE_URL='postgresql://postgres:postgres@127.0.0.1:5432/smart_property_solutions' \
      scripts/load-boundaries-db.sh /path/to/boundary-shapefiles
 
-   # Hosted: use the connection string from Supabase Dashboard -> Connect
-   SUPABASE_DB_URL='postgresql://...' scripts/load-boundaries-db.sh /path/to/boundary-shapefiles
+   # Hosted: use the managed PostgreSQL/PostGIS connection string
+   DATABASE_URL='postgresql://...' scripts/load-boundaries-db.sh /path/to/boundary-shapefiles
    ```
 
 3. Check the printed counts: 17 regions, 88 provinces, 1,642 cities.

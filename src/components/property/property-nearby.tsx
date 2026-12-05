@@ -15,13 +15,12 @@ import {
   NEARBY_CATEGORIES,
   fetchNearbyPlaces,
   formatDistance,
-  samplePlaces,
+  toggleNearbyCategory,
   type NearbyCategory,
   type NearbyPlace,
 } from "@/lib/nearby";
 import { PropertyMiniMap, type BasemapKey } from "@/components/property/property-mini-map";
 import type { Coordinate } from "@/lib/types";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 const CATEGORY_ICON: Record<NearbyCategory, Icon> = {
   school: GraduationCap,
@@ -41,7 +40,7 @@ const BASEMAPS: { key: BasemapKey; label: string }[] = [
   { key: "osm", label: "Street map" },
 ];
 
-type Status = "loading" | "ready" | "error";
+type Status = "loading" | "ready" | "empty" | "error";
 
 export function PropertyNearby({
   id,
@@ -53,40 +52,50 @@ export function PropertyNearby({
   polygon: Coordinate[];
 }) {
   const [basemap, setBasemap] = useState<BasemapKey>("imagery");
-  const [active, setActive] = useState<NearbyCategory | null>(null);
-  // Start with the illustrative sample so the section renders immediately, then
-  // replace it with real OpenStreetMap data once the lookup returns.
-  const [places, setPlaces] = useState<NearbyPlace[]>(() => isProductionMode ? [] : samplePlaces({ id, coordinates }));
-  const [source, setSource] = useState<"osm" | "sample">("sample");
+  const [active, setActive] = useState<NearbyCategory[]>([]);
+  // Places come from the backend cache. While the backend is still building a
+  // listing's places it reports "pending", so we poll a few times.
+  const [places, setPlaces] = useState<NearbyPlace[]>([]);
   const [status, setStatus] = useState<Status>("loading");
   const mapWrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     let cancelled = false;
-    fetchNearbyPlaces({ id, coordinates }, controller.signal)
-      .then((result) => {
-        if (cancelled) return;
-        if (isProductionMode && result.source === "sample") {
-          setPlaces([]);
-          setStatus("error");
-          return;
-        }
-        setPlaces(result.places);
-        setSource(result.source);
-        setStatus(result.source === "osm" ? "ready" : "error");
-      })
-      .catch(() => {
-        if (!cancelled) setStatus("error");
-      });
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // Poll while the backend builds the places: ~5 tries, 2.5s apart.
+    const attempt = (remaining: number, refreshEmpty = false) => {
+      fetchNearbyPlaces({ id, coordinates }, controller.signal, refreshEmpty)
+        .then((result) => {
+          if (cancelled) return;
+          if (result.source === "pending" && remaining > 0) {
+            const delay = Math.min(Math.max(result.retryAfterMs ?? 2500, 1000), 10_000);
+            timer = setTimeout(() => attempt(remaining - 1), delay);
+            return;
+          }
+          setPlaces(result.places);
+          setStatus(
+            result.places.length > 0
+              ? "ready"
+              : result.source === "empty"
+                ? "empty"
+                : "error",
+          );
+        })
+        .catch(() => {
+          if (!cancelled) setStatus("error");
+        });
+    };
+    attempt(5, true);
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
       controller.abort();
     };
   }, [id, coordinates]);
 
   const toggleCategory = (category: NearbyCategory) => {
-    setActive((current) => (current === category ? null : category));
+    setActive((current) => toggleNearbyCategory(current, category));
     // Bring the map into view so the pan to the chosen places is visible.
     mapWrapRef.current?.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "nearest" });
   };
@@ -104,7 +113,7 @@ export function PropertyNearby({
           coordinates={coordinates}
           polygon={polygon}
           nearby={places}
-          activeCategory={active}
+          activeCategories={active}
           basemap={basemap}
         />
       </div>
@@ -131,8 +140,8 @@ export function PropertyNearby({
         <button
           type="button"
           className="detail-nearby-chip"
-          aria-pressed={active === null}
-          onClick={() => setActive(null)}
+          aria-pressed={active.length === 0}
+          onClick={() => setActive([])}
         >
           All
         </button>
@@ -144,7 +153,7 @@ export function PropertyNearby({
               key={category}
               type="button"
               className={`detail-nearby-chip detail-nearby-chip-${category}`}
-              aria-pressed={active === category}
+              aria-pressed={active.includes(category)}
               disabled={count === 0}
               onClick={() => toggleCategory(category)}
             >
@@ -158,15 +167,15 @@ export function PropertyNearby({
       <p className="detail-note" role="status" aria-live="polite">
         {status === "loading"
           ? "Finding nearby places from OpenStreetMap…"
-          : source === "osm"
+          : status === "ready"
             ? "Nearby places from OpenStreetMap, by straight-line distance from the lot."
-            : isProductionMode
-              ? "Nearby places are unavailable right now."
-              : "Could not reach OpenStreetMap. Showing illustrative sample places only, not verified amenities."}
+            : status === "empty"
+              ? "No mapped nearby places were found within 1.5 km."
+            : "Nearby places are unavailable right now."}
       </p>
 
       <div className="detail-nearby-groups">
-        {(active ? groups.filter((group) => group.category === active) : groups).map((group) => {
+        {(active.length > 0 ? groups.filter((group) => active.includes(group.category)) : groups).map((group) => {
           const Glyph = CATEGORY_ICON[group.category];
           return (
             <section key={group.category} className={`detail-nearby-group detail-nearby-group-${group.category}`} aria-label={CATEGORY_LABEL.get(group.category)}>

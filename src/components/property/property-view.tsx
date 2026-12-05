@@ -14,7 +14,6 @@ import {
 import { PropertyMedia } from "@/components/property/property-media";
 import { PropertyNearby } from "@/components/property/property-nearby";
 import { AgentContactCard } from "@/components/property/agent-contact-card";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 function UtilityIcon({ name }: { name: string }) {
   const key = name.toLocaleLowerCase();
@@ -48,12 +47,7 @@ export function PropertyView({ id }: { id: string }) {
       </section>
     );
 
-  const suppliedImages = property.media?.images?.filter(Boolean) ?? [];
-  const images = suppliedImages.length > 0
-    ? suppliedImages
-    : isProductionMode
-      ? []
-      : ["/images/sample-aerial-lot-plan.webp"];
+  const images = property.media?.images?.filter(Boolean) ?? [];
   const mapHref = `/?property=${encodeURIComponent(property.id)}`;
   const utilities = Object.entries(property.utilities ?? {});
   const provider = data.providers.find((item) => item.id === property.providerId);
@@ -80,7 +74,6 @@ export function PropertyView({ id }: { id: string }) {
         <div className="detail-headline-main">
           <p className="detail-kicker">
             {PURPOSE_LABELS[property.purpose ?? "sale"]} · {TYPE_LABELS[property.propertyType ?? "lot"]}
-            {!isProductionMode ? " · Sample data" : ""}
           </p>
           <h1 className="detail-headline-title">{property.title}</h1>
           <p className="detail-headline-address">
@@ -132,12 +125,12 @@ export function PropertyView({ id }: { id: string }) {
           {images.length > 0 ? (
             <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img className="detail-gallery-main" src={images[0]} alt={property.title} />
+              <img className="detail-gallery-main" src={images[0].url} alt={images[0].title || property.title} />
               {images.length > 1 ? (
                 <div className="detail-gallery-thumbs">
-                  {images.slice(1, 5).map((src) => (
+                  {images.slice(1, 5).map((photo) => (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img key={src} src={src} alt="" loading="lazy" />
+                    <img key={photo.url} src={photo.url} alt={photo.title} loading="lazy" />
                   ))}
                 </div>
               ) : null}
@@ -183,7 +176,6 @@ export function PropertyView({ id }: { id: string }) {
           <PropertyNearby id={property.id} coordinates={property.coordinates} polygon={property.polygon} />
           <p className="detail-note">
             Lot boundaries are approximate and are not surveyed.
-            {!isProductionMode ? " This fictional sample must be independently verified." : ""}
           </p>
         </section>
         </div>
@@ -199,7 +191,7 @@ export function PropertyView({ id }: { id: string }) {
             <div><dt>Road access</dt><dd>{property.roadAccess || property.address}</dd></div>
           </dl>
           <ListingTools property={property} />
-          <PropertyMedia title={property.title} media={property.media ?? {}} mapHref={mapHref} />
+          <PropertyMedia title={property.title} media={property.media ?? {}} mapHref={mapHref} coordinates={property.coordinates} />
         </aside>
         <AgentContactCard agent={data.agent} />
         </div>

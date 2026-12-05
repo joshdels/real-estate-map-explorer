@@ -11,6 +11,26 @@
   font-size: 0.8rem;
   font-weight: 800;
 }
+.boundary-edit-handle {
+  display: grid;
+  width: 32px;
+  height: 32px;
+  place-items: center;
+  border: 3px solid #fff;
+  border-radius: 50%;
+  background: var(--color-brand);
+  color: #fff;
+  box-shadow: 0 5px 18px #101a3f66;
+  cursor: grab;
+  font-size: 0.76rem;
+  font-weight: 900;
+}
+.boundary-edit-handle:active { cursor: grabbing; }
+.boundary-edit-handle:focus-visible { outline: 3px solid var(--color-neon); outline-offset: 2px; }
+.boundary-edit-midpoint { display: grid; width: 24px; height: 24px; place-items: center; border: 2px solid var(--color-brand); border-radius: 50%; background: #fff; color: var(--color-brand); box-shadow: 0 3px 10px #101a3f55; cursor: pointer; }
+.boundary-edit-midpoint .ph { font-size: .8rem; font-weight: 900; }
+.boundary-edit-midpoint:hover { background: var(--color-brand); color: #fff; }
+.boundary-edit-midpoint:focus-visible { outline: 3px solid var(--color-neon); outline-offset: 2px; }
 .destination-icon {
   display: grid;
   width: 34px !important;

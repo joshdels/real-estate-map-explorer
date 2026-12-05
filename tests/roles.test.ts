@@ -9,7 +9,7 @@ import {
   removeReportsFor,
   updateAssistedCase,
 } from "@/lib/local-records";
-import { can, clearSession, getSession, isStaff, roleForPasscode, setSession } from "@/lib/session";
+import { can, clearSession, getSession, isStaff, setSession } from "@/lib/session";
 import { PropertyStore } from "@/lib/store";
 import type { DataRepository, Dataset } from "@/lib/types";
 
@@ -18,13 +18,7 @@ beforeEach(() => {
   sessionStorage.clear();
 });
 
-describe("demo roles", () => {
-  it("maps the documented passcodes to roles", () => {
-    expect(roleForPasscode("admin")).toBe("admin");
-    expect(roleForPasscode(" staff ")).toBe("employee");
-    expect(roleForPasscode("letmein")).toBeUndefined();
-  });
-
+describe("session roles", () => {
   it("lets employees moderate but keeps destructive actions for admins", () => {
     const employee = { role: "employee" as const, name: "E" };
     const admin = { role: "admin" as const, name: "A" };
@@ -34,7 +28,9 @@ describe("demo roles", () => {
     expect(can(employee, "delete-listing")).toBe(false);
     expect(can(employee, "restore-listing")).toBe(false);
     expect(can(employee, "review-provider")).toBe(false);
+    expect(can(employee, "edit-listing")).toBe(false);
     expect(can(admin, "delete-listing")).toBe(true);
+    expect(can(admin, "edit-listing")).toBe(true);
     expect(can(client, "review-listing")).toBe(false);
     expect(can(null, "review-listing")).toBe(false);
     expect(isStaff(client)).toBe(false);
@@ -45,7 +41,7 @@ describe("demo roles", () => {
     expect(getSession()).toEqual({ role: "client", name: "Sample", providerId: "p1" });
     clearSession();
     expect(getSession()).toBeNull();
-    sessionStorage.setItem("spl-demo-session", '{"role":"owner","name":"x"}');
+    sessionStorage.setItem("spl-session", '{"role":"owner","name":"x"}');
     expect(getSession()).toBeNull();
   });
 });

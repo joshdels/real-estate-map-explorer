@@ -1,4 +1,3 @@
-import { isProductionMode } from "@/lib/runtime-mode";
 
 /** Single source for brand copy. Rename the product here, not in components. */
 export const brand = Object.freeze({
@@ -19,16 +18,18 @@ export const brand = Object.freeze({
   win:
     "Reach more prepared buyers and use site visits for serious interest.",
   home: Object.freeze({
-    heroKicker: "For land buyers and sellers",
     heroTitle: "Find land on the map. Sell land to ready buyers.",
+    heroTitleAccent: "Find land",
+    heroTitleMiddle: "on the map.",
+    heroTitleSellerAccent: "Sell land",
+    heroTitleEnd: "to ready buyers.",
     heroLead:
-      "See each lot by satellite, drone aerials, 360 walkthroughs, and photos, with its size, price, and access. Know the land before you commit to a site visit. Sellers reach people who are ready.",
+      "See the lot, price, size, access, photos, drone views, and 360 views before you visit.",
     proof: Object.freeze([
       "Satellite, drone, and 360 views of each lot",
       "Size, price, and access in one place",
       "See it before you commit to a site visit",
     ]),
-    problemKicker: "The problem",
     problemTitle: "A pin and a phone number are not enough.",
     problemLead:
       "Buyers want to know what the land is before they drive out to see it.",
@@ -46,11 +47,9 @@ export const brand = Object.freeze({
         body: "People drive out to lots that were never a fit, and sellers lose the day.",
       }),
     ]),
-    guideKicker: "Your guide",
     guideTitle: "One clear map for land in the Philippines.",
     guideLead:
-      "We put each lot on a satellite map with drone aerials and 360 walkthroughs, tied to official region, province, and city areas. Buyers compare land in a place they know. Sellers show the full site in one view.",
-    stepsKicker: "The plan",
+      "See each lot on a satellite map. Compare its location, boundary, price, access, photos, drone views, and 360 views in one place.",
     stepsTitle: "How it works",
     steps: Object.freeze([
       Object.freeze({
@@ -66,7 +65,6 @@ export const brand = Object.freeze({
         body: "Make a seller profile and place your lot on the map for buyers to find.",
       }),
     ]),
-    stakesKicker: "What you avoid",
     stakesTitle: "Skip the guesswork and the wasted trips.",
     stakesLead:
       "Without the full picture, buying or selling land turns into a string of dead ends.",
@@ -84,7 +82,6 @@ export const brand = Object.freeze({
         body: "A lot buried under a single pin is passed over by the people who wanted it.",
       }),
     ]),
-    successKicker: "Where it leads",
     benefitsTitle: "Clear land, better decisions.",
     benefits: Object.freeze([
       Object.freeze({
@@ -105,9 +102,7 @@ export const brand = Object.freeze({
     sellerCtaTitle: "Have land to sell?",
     sellerCtaLead: "Add the location and the details buyers need. Reach more of them.",
   }),
-  sampleNotice: isProductionMode
-    ? ""
-    : "All lots, sellers, reviews, and prices are fictional samples. Check all details before making a decision.",
+  sampleNotice: "Confirm property details, access, and boundaries before making a decision.",
   boundaryCredit:
     "Administrative outlines are simplified and are not legal or surveyed boundaries.",
 });

@@ -2,9 +2,13 @@
 
 import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { navigationLoadingTarget } from "@/lib/navigation-loading";
 
 export function LotLoadingScreen({ overlay = false }: { overlay?: boolean }) {
   const container = useRef<HTMLDivElement>(null);
+  const eyebrow = useRef<HTMLParagraphElement>(null);
+  const heading = useRef<HTMLElement>(null);
+  const note = useRef<HTMLElement>(null);
   const pathname = usePathname();
 
   useEffect(() => {
@@ -17,8 +21,14 @@ export function LotLoadingScreen({ overlay = false }: { overlay?: boolean }) {
       const target = event.target;
       const anchor = target instanceof Element ? target.closest<HTMLAnchorElement>("a[href]") : null;
       if (!anchor || anchor.target === "_blank" || anchor.origin !== window.location.origin) return;
-      if (!anchor.pathname.startsWith("/property/")) return;
+      const nextTarget = navigationLoadingTarget(anchor.pathname, anchor.textContent ?? "");
+      if (!nextTarget) return;
 
+      const openingMap = nextTarget === "map";
+      container.current?.setAttribute("aria-label", openingMap ? "Opening parcel map" : "Opening lot details");
+      if (eyebrow.current) eyebrow.current.textContent = openingMap ? "Opening parcel map" : "Opening lot details";
+      if (heading.current) heading.current.textContent = openingMap ? "Loading parcels and locations" : "Loading plan and location";
+      if (note.current) note.current.textContent = openingMap ? "Preparing the map for you." : "Preparing the listing for you.";
       container.current?.removeAttribute("hidden");
     };
 
@@ -44,10 +54,10 @@ export function LotLoadingScreen({ overlay = false }: { overlay?: boolean }) {
           <span></span><span></span><span></span><span></span>
           <i className="ph ph-map-pin" />
         </div>
-        <p className="eyebrow">Opening lot details</p>
-        <strong>Loading plan and location</strong>
+        <p ref={eyebrow} className="eyebrow">Opening lot details</p>
+        <strong ref={heading}>Loading plan and location</strong>
         <div className="loading-progress" aria-hidden="true"><span></span></div>
-        <small>Preparing the listing for you.</small>
+        <small ref={note}>Preparing the listing for you.</small>
       </div>
     </div>
   );

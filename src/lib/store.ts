@@ -11,25 +11,19 @@ import type {
   Route,
 } from "@/lib/types";
 import { addReport, listReports, removeReport } from "@/lib/local-records";
-import { LocalRepository } from "@/lib/repositories/local-repository";
-import { isProductionMode } from "@/lib/runtime-mode";
 import { validateDataset } from "@/lib/validation";
 
 export class PropertyStore {
   private data!: Dataset;
-  constructor(private repository: DataRepository) {}
+  constructor(private readonly repository: DataRepository) {}
   async initialize(): Promise<void> {
-    try {
-      this.data = validateDataset(await this.repository.load());
-    } catch (error) {
-      if (isProductionMode) throw error;
-      console.warn(
-        "Primary data load failed; loading validated JSON fallback.",
-        error,
-      );
-      this.repository = new LocalRepository();
-      this.data = validateDataset(await this.repository.load());
-    }
+    // The backend is the source of truth. A failure here is surfaced to the UI
+    // as a "not connected" state; there is no silent fallback to sample data.
+    this.data = validateDataset(await this.repository.load());
+  }
+  /** Re-fetches the dataset from the backend. Used for retry and refresh. */
+  async refresh(): Promise<void> {
+    this.data = validateDataset(await this.repository.load());
   }
   snapshot(): Dataset {
     return structuredClone(this.data);
@@ -159,15 +153,8 @@ export class PropertyStore {
   }
 
   private async persist(): Promise<void> {
-    try {
-      await this.repository.save(this.data);
-    } catch (error) {
-      console.warn(
-        "Primary persistence failed; switching to browser-local storage.",
-        error,
-      );
-      this.repository = new LocalRepository();
-      await this.repository.save(this.data);
-    }
+    // A save failure is reported to the caller so the UI can tell the user the
+    // change was not saved. We never silently write fictional data elsewhere.
+    await this.repository.save(this.data);
   }
 }

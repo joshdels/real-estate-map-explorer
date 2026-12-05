@@ -4,8 +4,11 @@ import { DetailsPanel } from "@/explorer/details";
 import { phosphorIcon, qs } from "@/explorer/dom";
 import { MapController } from "@/explorer/map-controller";
 import { MediaViewer } from "@/explorer/media-viewer";
+import { NearbyPanel } from "@/explorer/nearby-panel";
 import { createRepository } from "@/lib/repositories/factory";
 import { PropertyStore } from "@/lib/store";
+import { can, getSession } from "@/lib/session";
+import { logActivity } from "@/lib/local-records";
 import type { Feature } from "geojson";
 import { boundaries, featureBounds, type BoundaryIndex } from "@/lib/geo/boundaries";
 import {
@@ -15,6 +18,7 @@ import {
   listingsInBounds,
   providerRatings,
   publicListings,
+  isPublic,
   type ListingCriteria,
   type ListingSort,
   type ProviderRating,
@@ -22,7 +26,6 @@ import {
 import { REPORT_REASONS } from "@/lib/local-records";
 import { shareListing } from "@/lib/share";
 import type { Agent, Dataset, Property, Provider } from "@/lib/types";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 let initialization: Promise<void> | undefined;
 
@@ -32,10 +35,7 @@ export function initializeApp(): Promise<void> {
     finishLoading();
     const status = qs<HTMLElement>("#app-status");
     status.hidden = false;
-    status.textContent =
-      isProductionMode
-        ? "Listings are unavailable right now. Please try again later."
-        : "The application could not start. Check the console and the validated fallback dataset.";
+    status.textContent = "Not connected to the listing service. Please try again.";
     throw error;
   });
   return initialization;
@@ -47,14 +47,26 @@ async function start(): Promise<void> {
   await auth.initialize();
   const store = new PropertyStore(repositoryResult.repository);
   await store.initialize();
-  if (repositoryResult.message) console.info(repositoryResult.message);
-  renderAgent(store.snapshot().agent);
+  // The listing workspace is for adding lot details, so keep the public land
+  // specialist card off that surface.
+  const inWorkspace =
+    new URLSearchParams(location.search).has("workspace") ||
+    location.pathname === "/list-property";
+  if (!inWorkspace) renderAgent(store.snapshot().agent);
   const details = new DetailsPanel();
   const media = new MediaViewer();
+  const nearby = new NearbyPanel();
   const listingPortal: {
     current?: ReturnType<typeof setupListingPortal>;
   } = {};
   const map = new MapController();
+  nearby.onFilter = (category) => map.filterRoutes(category);
+  nearby.onClose = () => {
+    map.hideRoutes();
+    const routeButton = document.querySelector<HTMLButtonElement>(".feature-route");
+    routeButton?.classList.remove("is-active");
+    routeButton?.setAttribute("aria-pressed", "false");
+  };
   const admin = new AdminConsole(
     store,
     map,
@@ -65,6 +77,14 @@ async function start(): Promise<void> {
     },
     () => auth.isAuthenticated(),
   );
+  qs<HTMLButtonElement>("#map-new-property").addEventListener("click", () => {
+    details.close();
+    map.clearSelection();
+    map.hideRoutes();
+    map.hidePanoramas();
+    nearby.close();
+    admin.startNewProperty();
+  });
   listingPortal.current = setupListingPortal(
     map,
     store.snapshot(),
@@ -72,24 +92,67 @@ async function start(): Promise<void> {
       void store.reportListing(property.id, reason, property.title),
   );
   const openDetails = (property: Property) => {
+    nearby.close();
+    // The info box covers the map, so hide the New property button behind it.
+    qs<HTMLButtonElement>("#map-new-property").hidden = true;
     listingPortal.current?.select(property.id);
-    map.focus(property);
     details.open(
       property,
-      () => map.toggleRoutes(property),
+      true,
+      async () => {
+        nearby.loading(property.title);
+        const active = await map.toggleRoutes(
+          property,
+          (result) => nearby.show(result, (place) => map.focusNearby(place)),
+          (place) => nearby.select(place),
+        );
+        if (!active) nearby.close();
+        return active;
+      },
       () => map.toggleMeasurements(property),
+      () => map.togglePanoramas(property, (title, url) => media.open({ title, type: 'panorama', url, isExample: property.id.startsWith('property-') })),
       (request) => media.open(request),
-      () => map.focus(property),
       (selected, reason) => void store.reportListing(selected.id, reason, selected.title),
+      async (selected, patch) => {
+        const session = getSession();
+        if (!session || !can(session, "edit-listing")) return undefined;
+        const saved = await store.updateProperty(selected.id, patch);
+        if (!saved) return undefined;
+        logActivity(session.name, session.role, `Quick edited listing “${patch.title ?? selected.title}”`);
+        const data = store.snapshot();
+        listingPortal.current?.render(data);
+        const updated = data.properties.find((item) => item.id === selected.id);
+        if (updated && isPublic(updated)) map.focus(updated);
+        else details.close();
+        return updated;
+      },
+      (points, onChange) => map.startBoundaryEdit(points, onChange),
+      () => map.stopBoundaryEdit(),
+      (points, onChange) => map.startPanoramaEdit(points, onChange),
+      () => map.stopPanoramaEdit(),
     );
+    // Fit the lot after the panel is in the DOM so selectionPadding() measures
+    // the real panel width and offsets the camera clear of it.
+    map.focus(property);
   };
+  admin.onPropertyCreated = openDetails;
   map.onPropertySelect(openDetails);
-  details.onClose = () => map.clearSelection();
+  details.onClose = () => {
+    map.clearSelection();
+    map.hideRoutes();
+    nearby.close();
+    const session = getSession();
+    qs<HTMLButtonElement>("#map-new-property").hidden = !(session && can(session, "edit-listing"));
+  };
   const query = new URLSearchParams(location.search);
   if (query.get("view") !== "list") listingPortal.current.showMap();
-  if (query.has("workspace") || location.pathname === "/list-property") {
+  // The dedicated split workspace opens the form on load. On the plain map the
+  // admin lands on the map and opens the form from the New property button.
+  if (location.pathname === "/list-property") {
     listingPortal.current.showMap();
     admin.requestAccess();
+  } else if (query.has("workspace")) {
+    listingPortal.current.showMap();
   }
   const deepLinkId = query.get("property");
   let deepLinkProperty: Property | undefined;
@@ -646,7 +709,7 @@ function propertyCard(property: Property, options: CardOptions): HTMLElement {
   link.setAttribute("aria-label", `View details for ${property.title}`);
 
   const media = el("span", "property-card-media");
-  const imageUrl = property.media?.images?.[0] ?? "/images/sample-aerial-lot-plan.webp";
+  const imageUrl = property.media?.images?.[0]?.url ?? "/images/sample-aerial-lot-plan.webp";
   const image = document.createElement("img");
   image.src = imageUrl;
   image.alt = "";

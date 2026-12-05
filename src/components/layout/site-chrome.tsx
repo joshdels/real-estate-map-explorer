@@ -2,12 +2,16 @@
 
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { List, X } from "@phosphor-icons/react";
+import { List, UserCircle, X } from "@phosphor-icons/react";
 import { brand } from "@/lib/brand";
 import { BrandMark } from "@/components/layout/brand-mark";
-import { clearSession } from "@/lib/session";
+import { clearSession, setSession } from "@/lib/session";
+import {
+  getCurrentUser,
+  logoutFromDjango,
+  sessionFromDjangoUser,
+} from "@/lib/django-auth";
 import { useSession } from "@/hooks/use-session";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 // Links to /explore are plain anchors on purpose: the map explorer attaches
 // its behavior once per page load, so it must be entered with a full navigation.
@@ -23,12 +27,37 @@ export function SiteHeader({
 }) {
   const [open, setOpen] = useState(false);
   const [pastHero, setPastHero] = useState(false);
+  const [overHeroScrolled, setOverHeroScrolled] = useState(false);
   const menuId = useId();
   const navRef = useRef<HTMLElement>(null);
   const [session, refreshSession] = useSession();
   // Staff roles land on the staff console; clients on their dashboard.
   const home = session ? (session.role === "client" ? "/dashboard" : "/staff") : null;
-  const signOut = () => {
+
+  useEffect(() => {
+    let active = true;
+    void getCurrentUser()
+      .then((user) => {
+        if (!active || !user) return;
+        setSession(sessionFromDjangoUser(user));
+        refreshSession();
+      })
+      .catch(() => {
+        // Public navigation remains available while the development API is offline.
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshSession]);
+
+  const signOut = async () => {
+    if (process.env.NEXT_PUBLIC_API_URL) {
+      try {
+        await logoutFromDjango();
+      } catch {
+        // Clear the local view of the session even if the development API is offline.
+      }
+    }
     clearSession();
     refreshSession();
     setOpen(false);
@@ -46,6 +75,7 @@ export function SiteHeader({
         ? hero.getBoundingClientRect().bottom
         : window.innerHeight - window.scrollY;
       setPastHero(bottom <= headerH);
+      setOverHeroScrolled(window.scrollY > 24 && bottom > headerH);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -74,7 +104,7 @@ export function SiteHeader({
   }, [open]);
 
   return (
-    <header className={`page-header${overHero && !pastHero ? " page-header-over-hero" : ""}`}>
+    <header className={`page-header${overHero && !pastHero ? " page-header-over-hero" : ""}${overHeroScrolled ? " page-header-hidden" : ""}`}>
       <div className="page-header-inner">
         {/* The logo opens the map at /, which is the explorer. It must be a
             plain anchor: the explorer attaches on a full page navigation. */}
@@ -88,7 +118,14 @@ export function SiteHeader({
         </a>
         <nav className="page-nav" aria-label="Primary navigation" ref={navRef}>
           {home ? (
-            <Link className="nav-button nav-button-solid" href={home}>My workspace</Link>
+            <Link
+              className="nav-button nav-button-solid nav-account"
+              href={home}
+              aria-label={`Open workspace for ${session?.name ?? "your account"}`}
+            >
+              <UserCircle aria-hidden="true" />
+              <span>{session?.name ?? "My workspace"}</span>
+            </Link>
           ) : (
             <>
               <Link className="nav-button nav-button-ghost" href="/login">Login</Link>
@@ -115,7 +152,10 @@ export function SiteHeader({
             ) : null}
             {home ? (
               <>
-                <Link className="nav-dropdown-link" href={home} onClick={() => setOpen(false)}>My workspace</Link>
+                <Link className="nav-dropdown-link nav-dropdown-account" href={home} onClick={() => setOpen(false)}>
+                  <UserCircle aria-hidden="true" />
+                  <span>{session?.name ?? "My workspace"}</span>
+                </Link>
                 <button type="button" className="nav-dropdown-link nav-dropdown-signout" onClick={signOut}>Log out</button>
               </>
             ) : (
@@ -165,7 +205,10 @@ export function SiteFooter() {
 
         <div className="site-footer-bottom">
           <p>© {new Date().getFullYear()} {brand.name}</p>
-          <p>{!isProductionMode ? "Sample listings are not verified. " : ""}{brand.boundaryCredit}</p>
+          <nav className="site-footer-legal" aria-label="Legal information">
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/terms">Terms and Conditions</Link>
+          </nav>
         </div>
       </div>
     </footer>

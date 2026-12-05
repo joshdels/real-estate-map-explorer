@@ -14,7 +14,7 @@ Three audiences, each with a clear path:
 | Clients (sellers) | List, group, highlight, and sell their lot plans and development land | `/dashboard`, `/list-property` |
 | Staff (admin, employee) | Keep listings accurate: review, flags, assisted listings | `/staff` |
 
-All bundled listings, providers, reviews, and prices are fictional samples. Never describe sample data, simplified boundaries, or a "staff reviewed" badge as verified.
+The sample listings, providers, reviews, and prices in `public/data/data.json` are a fictional seed fixture for the backend, not shipped as live app content: the app loads real data from the Django backend and shows an empty skeleton first. Never describe sample data, simplified boundaries, or a "staff reviewed" badge as verified.
 
 ## Where things live
 
@@ -55,7 +55,7 @@ The primary workflow is: choose an area, explore map results, refine filters, se
 - **Providers, groups, reviews** live in the dataset. A listing may only join a group owned by its own provider. Only `published` reviews count toward ratings.
 - **Recommended ranking** (`src/lib/listings.ts`) orders by a weighted provider rating that starts every provider at a neutral prior, so one review cannot outrank many. Change it only with a test.
 - **Official areas**: `adminArea` comes from `BoundaryService.locate()` using `public/data/boundaries/`. Outlines are simplified; label them as not surveyed and keep the PSA / NAMRIA credit visible.
-- **Roles** are a local demo (`src/lib/session.ts`): passcode `admin` = administrator, `staff` = employee, and clients pick a provider profile. This is not authentication. Never store real private data behind it or extend it into a security boundary.
+- **Roles** come from the sibling Django REST Framework API after email login. `src/lib/session.ts` mirrors the returned role for UI state only; Django must enforce every remote write. Email login is the only entry; the demo passcode has been removed.
 - **Privacy**: the dataset is world-readable. Reports, assisted-listing cases, and the activity log stay in browser storage (`src/lib/local-records.ts`). Never put seller contact details, IDs, or secrets in the dataset, seed, or repo.
 - Media URLs are untrusted: HTTP(S) or root-relative only, built with DOM/React APIs, never injected HTML.
 
@@ -78,8 +78,13 @@ The primary workflow is: choose an area, explore map results, refine filters, se
 - New properties, routes, and destinations appear on the public map without a reload.
 - Route lines and destination markers stay hidden until an explicit **Routes** action, and hide again when selection closes or changes.
 - **Lot Layout** toggles calculated edge lengths and perimeter. These are geodesic estimates, never surveyed values.
-- Persist through the Django API repository, falling back to `localStorage` when the API is unavailable or rejects a write. Never rewrite `public/data/data.json` from the browser.
+- Persist through the Django API repository. The backend is the source of truth: when it is unavailable or rejects a write, surface a "not connected" state (see `useDataset().failed` and `<NotConnected>`); do not silently fall back to sample data. A browser-local store is used only when a developer sets `NEXT_PUBLIC_USE_LOCAL_DATA=true`. Never rewrite `public/data/data.json` from the browser.
+- Local full-stack development uses the sibling `real-estate-map-explorer-backend` at `http://localhost:8000`. Keep `localhost` consistent across frontend, CORS, CSRF, and cookie tests. Run and test both applications for integration changes.
 - Missing media keeps its action disabled; it must not open an empty viewer.
+- Listing photos have a buyer-facing title and display order; the first photo is the cover. A 360 view is a titled coordinate point with an embedded link. Show its small circular map point only after the buyer presses **360 views**, and hide the points when the selected lot closes or changes.
+- Editors create one or more 360 views by clicking the map. Each click leaves a draggable white circle and opens fields for that point's title and embedded link. Do not use a typed-coordinate textarea for this flow.
+- Say **Add photos**, **Photo title**, **Display order**, **360 views**, **Drone video**, and **Walkthrough**. Do not use “gimbal”, “panorama URL”, or “media asset” in interface copy.
+- Keep map zoom controls, but do not show a compass, `N` badge, or separate north marker.
 - Opening a lot detail page shows the shared aerial loading screen and progress bar immediately, including links created by the explorer.
 
 ## UX and accessibility
@@ -148,7 +153,7 @@ Ordered by value. When you finish one, remove it and note what changed in `READM
 8. **Map scale.** Marker clustering and viewport-based loading before the listing count grows.
 9. **Sample agent card.** The seed `agent` block looks like a real name and phone number; confirm it is fictional or replace it.
 
-SEO is in place: listing and provider pages server-render from the seed with canonical URLs, Open Graph, and schema.org JSON-LD (`src/lib/seo.ts`, `src/components/seo/json-ld.tsx`), plus `sitemap.ts`, `robots.ts`, and `manifest.ts`. When the normalized tables land, regenerate the sitemap and structured data from the database instead of the seed, and set `NEXT_PUBLIC_SITE_URL` to the production origin.
+SEO is in place: listing and provider pages server-render on demand from the live backend dataset (`loadServerDataset`, cached 60s) with canonical URLs, Open Graph, and schema.org JSON-LD (`src/lib/seo.ts`, `src/components/seo/json-ld.tsx`), plus `sitemap.ts` (async), `robots.ts`, and `manifest.ts`. Unknown listings, and all listing pages when the backend is unreachable, render the 404 page with `noindex`. Set `NEXT_PUBLIC_SITE_URL` to the production origin. See `docs/architecture-connectivity.md` for the connectivity, caching, and background-route design.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

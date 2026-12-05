@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { SealCheck } from "@phosphor-icons/react";
+import { getCurrentUser, sessionFromDjangoUser } from "@/lib/django-auth";
 import { KIND_LABELS, areaLabel, formatPrice } from "@/lib/listings";
 import {
   ASSISTED_STATUS_LABELS,
@@ -18,9 +19,7 @@ import {
 import {
   ROLE_LABELS,
   can,
-  clearSession,
   isStaff,
-  roleForPasscode,
   setSession,
   type StaffAction,
 } from "@/lib/session";
@@ -34,19 +33,21 @@ import type {
 } from "@/lib/types";
 import { useDataset } from "@/hooks/use-dataset";
 import { useSession } from "@/hooks/use-session";
-import { isProductionMode } from "@/lib/runtime-mode";
+import { StaffPropertyWorkspace } from "@/components/staff/staff-property-workspace";
+import { NotConnected } from "@/components/common/not-connected";
 
-type Tab = "queue" | "flags" | "assisted" | "suspended" | "providers" | "activity";
+type Tab = "properties" | "queue" | "flags" | "assisted" | "suspended" | "providers" | "activity";
 
 const when = (iso: string) =>
   new Date(iso).toLocaleString("en-PH", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Manila" });
 
 export function StaffConsole() {
-  const { data, ready, mutate } = useDataset();
+  const { data, ready, mutate, failed, error: dataError, retry } = useDataset();
   const [session, refreshSession] = useSession();
-  const [tab, setTab] = useState<Tab>("queue");
+  const [tab, setTab] = useState<Tab>("properties");
   const [error, setError] = useState("");
   const [note, setNote] = useState("");
+  const [checkingAuth, setCheckingAuth] = useState(true);
   // Browser-only records. They are read on mount and after every staff action.
   const [reports, setReports] = useState<ListingReport[]>(listReports);
   const [cases, setCases] = useState<AssistedCase[]>(listAssistedCases);
@@ -58,47 +59,46 @@ export function StaffConsole() {
     setActivity(listActivity());
   };
 
-  if (isProductionMode && !isStaff(session)) {
+  useEffect(() => {
+    let active = true;
+    void getCurrentUser()
+      .then((user) => {
+        if (!active || !user) return;
+        setSession(sessionFromDjangoUser(user));
+        refreshSession();
+      })
+      .catch((authError) => {
+        if (active) {
+          setError(authError instanceof Error ? authError.message : "Sign in could not be checked.");
+        }
+      })
+      .finally(() => {
+        if (active) setCheckingAuth(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [refreshSession]);
+
+  if (checkingAuth) {
     return (
       <section className="page-section" aria-labelledby="staff-access-title">
-        <p className="section-kicker">Admin and employee access</p>
-        <h1 id="staff-access-title">Sign in to open the staff console</h1>
-        <p className="section-lead">Review listings, handle reports, and assist providers.</p>
-        <Link className="primary-action" href="/login">Sign in</Link>
+        <h1 id="staff-access-title">Opening the staff console</h1>
+        <p className="section-lead" role="status">Checking your secure sign in...</p>
       </section>
     );
   }
+
+  if (failed) return <NotConnected onRetry={retry} detail={dataError} />;
 
   if (!isStaff(session))
     return (
       <section className="page-section" aria-labelledby="staff-access-title">
         <p className="section-kicker">Admin and employee access</p>
-        <h1 id="staff-access-title">Staff console</h1>
+        <h1 id="staff-access-title">Sign in to open the staff console</h1>
         <p className="section-lead">Review new listings, handle reports, and prepare assisted listings for clients.</p>
-        <p className="demo-warning" role="note">
-          Demo access only. The passcodes are public (“admin” for administrators, “staff” for employees) and are not security. Do not store real private data here.
-        </p>
-        <form
-          className="panel-form"
-          onSubmit={(event) => {
-            event.preventDefault();
-            const values = new FormData(event.currentTarget);
-            const role = roleForPasscode(String(values.get("passcode")));
-            if (!role) {
-              setError("That passcode is not recognised. Use “admin” or “staff”.");
-              return;
-            }
-            setError("");
-            setSession({ role, name: String(values.get("name")).trim() || ROLE_LABELS[role] });
-            reloadLocal();
-            refreshSession();
-          }}
-        >
-          <label>Your display name<input name="name" required maxLength={60} autoComplete="name" placeholder="Shown on assisted listings and the activity log" /></label>
-          <label>Passcode<input name="passcode" type="password" required autoComplete="current-password" aria-describedby="staff-access-error" /></label>
-          <p id="staff-access-error" className="form-error" role="alert">{error}</p>
-          <button className="primary-action" type="submit">Open staff console</button>
-        </form>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <Link className="primary-action" href="/login">Sign in</Link>
       </section>
     );
 
@@ -114,7 +114,7 @@ export function StaffConsole() {
     record(message);
   };
   const suspend = (property: Property) =>
-    act(`Suspended “${property.title}”. It is hidden from the public.`, (store) =>
+    act(`Archived “${property.title}”. It is hidden from the public but kept on record.`, (store) =>
       store.updateProperty(property.id, { review: "suspended" }),
     );
 
@@ -125,48 +125,53 @@ export function StaffConsole() {
   const openCases = cases.filter((item) => item.status !== "closed");
 
   const tabs: { id: Tab; label: string; count?: number; show: boolean }[] = [
-    { id: "queue", label: "Review queue", count: pending.length, show: true },
-    { id: "flags", label: "Flags", count: reports.length + flaggedReviews.length, show: true },
-    { id: "assisted", label: "Assisted listings", count: openCases.length, show: true },
-    { id: "suspended", label: "Suspended", count: suspended.length, show: true },
+    { id: "properties", label: "Properties", count: data.properties.length, show: true },
+    { id: "queue", label: "Needs review", count: pending.length, show: true },
+    { id: "flags", label: "Reports", count: reports.length + flaggedReviews.length, show: true },
+    { id: "assisted", label: "Assisted", count: openCases.length, show: true },
+    { id: "suspended", label: "Archived", count: suspended.length, show: true },
     { id: "providers", label: "Providers", show: true },
     { id: "activity", label: "Activity log", show: allowed("view-activity") },
   ];
 
   return (
     <>
-      <section className="page-section" aria-labelledby="staff-title">
-        <div className="section-heading">
+      <section className="page-section staff-workspace-header" aria-labelledby="staff-title">
+        <div className="staff-header-top">
           <div>
-            <p className="section-kicker">{ROLE_LABELS[staff.role]} panel</p>
-            <h1 id="staff-title">Staff console</h1>
-            <p className="section-lead">
-              Signed in as {staff.name}.{" "}
-              {staff.role === "admin"
-                ? "Administrators can do everything, including restoring or deleting listings and reviewing provider profiles."
-                : "Employees review listings, handle flags, and prepare assisted listings. Restoring, deleting, and provider review need an administrator."}
-            </p>
+            <h1 id="staff-title">Staff workspace</h1>
+            <p className="section-lead">Add properties, review new listings, and keep records accurate.</p>
           </div>
-          <div className="heading-actions">
-            <a className="primary-action" href="/list-property"><i className="ph ph-plus" aria-hidden="true" /> Create assisted listing</a>
-            <button className="secondary-action" type="button" onClick={() => { clearSession(); refreshSession(); }}>Sign out</button>
-          </div>
+          <p className="staff-signed-in">
+            Signed in as <strong>{staff.name}</strong>
+            <span>{ROLE_LABELS[staff.role]}</span>
+          </p>
         </div>
-        <div className="tab-row" role="group" aria-label="Staff sections">
+        <div className="tab-row" role="tablist" aria-label="Staff sections">
           {tabs.filter((item) => item.show).map((item) => (
-            <button key={item.id} type="button" aria-pressed={tab === item.id} className={tab === item.id ? "is-active" : undefined} onClick={() => setTab(item.id)}>
-              {item.label}{item.count !== undefined ? <span className="tab-count"> {item.count}</span> : null}
+            <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? "is-active" : undefined} onClick={() => setTab(item.id)}>
+              {item.label}{item.count !== undefined ? <span className="tab-count">{item.count}</span> : null}
             </button>
           ))}
         </div>
-        <p className="form-note" role="status" aria-live="polite">{note}</p>
+        <p className="staff-flash" role="status" aria-live="polite">{note}</p>
         {!ready ? <p className="form-note">Loading listing data…</p> : null}
       </section>
 
+      {tab === "properties" ? (
+        <StaffPropertyWorkspace
+          data={data}
+          ready={ready}
+          updateProperty={(property, patch, message) =>
+            act(message, (store) => store.updateProperty(property.id, patch)).then(() => undefined)
+          }
+        />
+      ) : null}
+
       {tab === "queue" ? (
-        <section className="page-section" aria-labelledby="queue-title">
-          <h2 id="queue-title">Listings waiting for review</h2>
-          <p className="section-lead">New listings are public immediately and labeled as not yet reviewed. “Mark reviewed” records that staff looked at the listing; it does not verify ownership, price, or the boundary.</p>
+        <section className="page-section staff-panel" aria-labelledby="queue-title">
+          <h2 id="queue-title">Needs review</h2>
+          <p className="section-lead">New listings go public right away. Mark reviewed to record that a staff member looked at it. This does not verify ownership, price, or the boundary.</p>
           {pending.length === 0 ? <p className="empty-state">Nothing is waiting for review.</p> : null}
           <ul className="work-list">
             {pending.map((item) => (
@@ -178,7 +183,7 @@ export function StaffConsole() {
                 </div>
                 <div className="work-actions">
                   <button className="primary-action" type="button" onClick={() => void act(`Marked “${item.title}” as reviewed.`, (store) => store.updateProperty(item.id, { review: "reviewed" }))}>Mark reviewed</button>
-                  <button className="secondary-action danger" type="button" onClick={() => void suspend(item)}>Suspend</button>
+                  <button className="secondary-action danger" type="button" onClick={() => void suspend(item)}>Archive</button>
                 </div>
               </li>
             ))}
@@ -188,9 +193,9 @@ export function StaffConsole() {
 
       {tab === "flags" ? (
         <>
-          <section className="page-section" aria-labelledby="reports-title">
+          <section className="page-section staff-panel" aria-labelledby="reports-title">
             <h2 id="reports-title">Reported listings</h2>
-            <p className="section-lead">Reports are stored in this browser only, so you see flags raised on this device.</p>
+            <p className="section-lead">Reports are saved in this browser only, so you see the ones raised on this device.</p>
             {reports.length === 0 ? <p className="empty-state">No open listing reports.</p> : null}
             <ul className="work-list">
               {reports.map((report) => {
@@ -206,7 +211,7 @@ export function StaffConsole() {
                       {property ? <Link className="secondary-action" href={`/property/${encodeURIComponent(property.id)}`}>Open listing</Link> : null}
                       <button className="secondary-action" type="button" onClick={() => { removeReport(report.id); record(`Dismissed a report on “${report.title ?? report.propertyId}”.`); }}>Dismiss report</button>
                       {property && property.review !== "suspended" ? (
-                        <button className="secondary-action danger" type="button" onClick={async () => { await suspend(property); removeReportsFor(property.id); reloadLocal(); }}>Suspend listing</button>
+                        <button className="secondary-action danger" type="button" onClick={async () => { await suspend(property); removeReportsFor(property.id); reloadLocal(); }}>Archive listing</button>
                       ) : null}
                     </div>
                   </li>
@@ -214,7 +219,7 @@ export function StaffConsole() {
               })}
             </ul>
           </section>
-          <section className="page-section page-section-tint" aria-labelledby="flagged-reviews-title">
+          <section className="page-section staff-panel staff-panel-tint" aria-labelledby="flagged-reviews-title">
             <h2 id="flagged-reviews-title">Flagged provider reviews</h2>
             <p className="section-lead">Flagged reviews do not count toward a provider rating until staff keep them.</p>
             {flaggedReviews.length === 0 ? <p className="empty-state">No flagged reviews.</p> : null}
@@ -237,7 +242,7 @@ export function StaffConsole() {
       ) : null}
 
       {tab === "assisted" ? (
-        <section className="page-section" aria-labelledby="assisted-title">
+        <section className="page-section staff-panel" aria-labelledby="assisted-title">
           <h2 id="assisted-title">Assisted listings</h2>
           <p className="section-lead">Track clients who asked staff to prepare their listing. Cases stay in this browser.</p>
           <div className="panel-columns">
@@ -311,10 +316,10 @@ export function StaffConsole() {
       ) : null}
 
       {tab === "suspended" ? (
-        <section className="page-section" aria-labelledby="suspended-title">
-          <h2 id="suspended-title">Suspended listings</h2>
-          <p className="section-lead">Suspended listings are hidden from search, the map, provider pages, and direct links.</p>
-          {suspended.length === 0 ? <p className="empty-state">No suspended listings.</p> : null}
+        <section className="page-section staff-panel" aria-labelledby="suspended-title">
+          <h2 id="suspended-title">Archived listings</h2>
+          <p className="section-lead">Archived listings are hidden from search, the map, provider pages, and direct links. Their data is kept until an administrator deletes it.</p>
+          {suspended.length === 0 ? <p className="empty-state">No archived listings.</p> : null}
           <ul className="work-list">
             {suspended.map((item) => (
               <li key={item.id}>
@@ -325,20 +330,20 @@ export function StaffConsole() {
                 <div className="work-actions">
                   {allowed("restore-listing") ? (
                     <>
-                      <button className="secondary-action" type="button" onClick={() => void act(`Restored “${item.title}” to the review queue.`, (store) => store.updateProperty(item.id, { review: "pending" }))}>Restore to queue</button>
+                      <button className="secondary-action" type="button" onClick={() => void act(`Restored “${item.title}” to the review queue.`, (store) => store.updateProperty(item.id, { review: "pending" }))}>Restore</button>
                       <button
                         className="secondary-action danger"
                         type="button"
                         onClick={() => {
-                          if (window.confirm(`Delete “${item.title}” permanently? This cannot be undone.`))
+                          if (window.confirm(`Delete “${item.title}” for good? The record cannot be recovered.`))
                             void act(`Deleted “${item.title}”.`, (store) => store.removeProperty(item.id));
                         }}
                       >
-                        Delete permanently
+                        Delete for good
                       </button>
                     </>
                   ) : (
-                    <span className="work-warning">An administrator can restore or delete this listing.</span>
+                    <span className="work-warning">Only an administrator can restore or delete an archived listing.</span>
                   )}
                 </div>
               </li>
@@ -348,7 +353,7 @@ export function StaffConsole() {
       ) : null}
 
       {tab === "providers" ? (
-        <section className="page-section" aria-labelledby="staff-providers-title">
+        <section className="page-section staff-panel" aria-labelledby="staff-providers-title">
           <h2 id="staff-providers-title">Providers</h2>
           <div className="panel-columns">
             <ul className="work-list">
@@ -397,7 +402,7 @@ export function StaffConsole() {
       ) : null}
 
       {tab === "activity" && allowed("view-activity") ? (
-        <section className="page-section" aria-labelledby="activity-title">
+        <section className="page-section staff-panel" aria-labelledby="activity-title">
           <h2 id="activity-title">Activity log</h2>
           <p className="section-lead">The last 100 client and staff actions recorded in this browser. Not a tamper-proof audit trail.</p>
           {activity.length === 0 ? <p className="empty-state">No activity recorded yet.</p> : null}

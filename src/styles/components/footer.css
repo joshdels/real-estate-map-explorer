@@ -106,6 +106,24 @@
   font-size: 0.7rem;
   line-height: 1.5;
 }
+.site-footer-legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+}
+.site-footer-legal > a,
+.page-shell .site-footer-legal > a {
+  color: #aeb4d6;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+.site-footer-legal > a:hover,
+.page-shell .site-footer-legal > a:hover {
+  color: #fff;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
 @media (min-width: 640px) {
   .site-footer-main {
     grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(130px, 0.65fr));

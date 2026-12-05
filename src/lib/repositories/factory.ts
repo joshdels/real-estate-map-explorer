@@ -1,43 +1,49 @@
 import type { DataRepository } from "@/lib/types";
 import { DjangoRepository } from "@/lib/repositories/django-repository";
 import { LocalRepository } from "@/lib/repositories/local-repository";
-import { isProductionMode } from "@/lib/runtime-mode";
+import { isLocalEscapeHatch } from "@/lib/runtime-mode";
+
+/** Thrown when the backend is configured but cannot be reached or refuses. */
+export class BackendConnectionError extends Error {
+  constructor(message: string, readonly cause?: unknown) {
+    super(message);
+    this.name = "BackendConnectionError";
+  }
+}
 
 export interface RepositoryResult {
   repository: DataRepository;
-  usedFallback: boolean;
-  message?: string;
 }
 
+/**
+ * Resolves the live data repository. The Django backend is the source of truth:
+ * if it is configured but unreachable we surface a {@link BackendConnectionError}
+ * so the UI can show a neutral "not connected" state. There is no silent
+ * fallback to fictional sample data. A browser-local repository is used only
+ * when the developer opts in with `NEXT_PUBLIC_USE_LOCAL_DATA=true`.
+ */
 export async function createRepository(): Promise<RepositoryResult> {
-  const local = new LocalRepository();
+  if (isLocalEscapeHatch) {
+    return { repository: new LocalRepository() };
+  }
+
   const apiUrl = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "");
-  if (apiUrl) {
-    try {
-      const remote = new DjangoRepository(apiUrl);
-      await withTimeout(remote.load(), 6_000, "Django API connection timed out.");
-      return { repository: remote, usedFallback: false };
-    } catch (error) {
-      if (isProductionMode) throw error;
-      console.warn(
-        "The configured Django dataset could not be loaded; using local sample data.",
-        error,
-      );
-      return {
-        repository: local,
-        usedFallback: true,
-        message: "The Django dataset is unavailable; using local sample data.",
-      };
-    }
+  if (!apiUrl) {
+    throw new BackendConnectionError(
+      "The listing service is not configured (set NEXT_PUBLIC_API_URL).",
+    );
   }
-  if (isProductionMode) {
-    throw new Error("NEXT_PUBLIC_API_URL is required in production mode.");
+
+  const remote = new DjangoRepository(apiUrl);
+  try {
+    await withTimeout(remote.load(), 8_000, "The listing service did not respond.");
+  } catch (error) {
+    throw new BackendConnectionError(
+      error instanceof Error ? error.message : "Could not reach the listing service.",
+      error,
+    );
   }
-  return {
-    repository: local,
-    usedFallback: true,
-    message: "The Django API is not configured; using local sample data.",
-  };
+  return { repository: remote };
 }
 
 function withTimeout<T>(

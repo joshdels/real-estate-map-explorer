@@ -1,11 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { PropertyMedia } from "@/lib/types";
+import type { Coordinate } from "@/lib/types";
+import { googleMapsDirectionsUrl } from "@/lib/directions";
 import {
   CubeFocus,
   Drone,
   Images,
   Path,
+  NavigationArrow,
   PersonSimpleWalk,
   Polygon,
   type Icon,
@@ -20,13 +24,6 @@ declare global {
       ): { destroy(): void };
     };
   }
-}
-
-interface Media {
-  images?: string[];
-  panoramaUrl?: string;
-  aerialVideoUrl?: string;
-  walkthroughVideoUrl?: string;
 }
 
 type Popup =
@@ -53,12 +50,15 @@ export function PropertyMedia({
   title,
   media,
   mapHref,
+  coordinates,
 }: {
   title: string;
-  media: Media;
+  media: PropertyMedia;
   mapHref: string;
+  coordinates: Coordinate;
 }) {
   const images = (media.images ?? []).filter(Boolean);
+  const firstView = media.panoramaPoints?.[0];
   const [popup, setPopup] = useState<Popup | null>(null);
   const [index, setIndex] = useState(0);
   const panoRef = useRef<HTMLDivElement>(null);
@@ -107,15 +107,16 @@ export function PropertyMedia({
     onClick?: () => void;
     href?: string;
     disabled?: boolean;
+    external?: boolean;
   }[] = [
     {
-      label: "360 View",
+      label: "360 views",
       icon: CubeFocus,
       cls: "feature-panoramaUrl",
-      onClick: media.panoramaUrl
-        ? () => setPopup({ kind: "panorama", label: "360° View", url: media.panoramaUrl! })
+      onClick: firstView?.url || media.panoramaUrl
+        ? () => setPopup({ kind: "panorama", label: firstView?.title || "360 view", url: firstView?.url || media.panoramaUrl! })
         : undefined,
-      disabled: !media.panoramaUrl,
+      disabled: !firstView?.url && !media.panoramaUrl,
     },
     { label: "Lot Layout", icon: Polygon, cls: "feature-layout", href: mapHref },
     {
@@ -149,6 +150,13 @@ export function PropertyMedia({
       disabled: images.length === 0,
     },
     { label: "Routes", icon: Path, cls: "feature-route", href: mapHref },
+    {
+      label: "Get directions",
+      icon: NavigationArrow,
+      cls: "feature-directions",
+      href: googleMapsDirectionsUrl(coordinates),
+      external: true,
+    },
   ];
 
   const videoId = popup?.kind === "video" ? youTubeId(popup.url) : null;
@@ -164,7 +172,14 @@ export function PropertyMedia({
         {availableFeatures.map((item) => {
           const ItemIcon = item.icon;
           return item.href ? (
-            <a key={item.label} className={`feature-button ${item.cls}`} href={item.href}>
+            <a
+              key={item.label}
+              className={`feature-button ${item.cls}`}
+              href={item.href}
+              target={item.external ? "_blank" : undefined}
+              rel={item.external ? "noopener noreferrer" : undefined}
+              aria-label={item.external ? `Get directions to ${title} in Google Maps` : undefined}
+            >
               <ItemIcon aria-hidden="true" /> {item.label}
             </a>
           ) : (
@@ -211,7 +226,6 @@ export function PropertyMedia({
                     referrerPolicy="strict-origin-when-cross-origin"
                   />
                 ) : (
-                  // eslint-disable-next-line jsx-a11y/media-has-caption
                   <video src={popup.url} controls playsInline />
                 )
               ) : null}
@@ -219,8 +233,8 @@ export function PropertyMedia({
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={images[index]}
-                    alt={`${title}, image ${index + 1} of ${images.length}`}
+                    src={images[index].url}
+                    alt={images[index].title || `${title}, photo ${index + 1} of ${images.length}`}
                   />
                   {images.length > 1 ? (
                     <>
