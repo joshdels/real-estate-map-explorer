@@ -201,6 +201,7 @@ body:has(.app-shell) {
   right: auto;
   bottom: 16px;
   left: 16px;
+  width: min(34rem, calc(100vw - 32px));
   height: auto;
   border-radius: 18px;
   transform: translateX(calc(-100% - 32px));

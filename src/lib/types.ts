@@ -202,5 +202,7 @@ export interface MediaRequest {
   type: MediaKind;
   url?: string;
   urls?: string[];
+  /** Per-image captions for a gallery, aligned with `urls`. */
+  captions?: string[];
   isExample: boolean;
 }

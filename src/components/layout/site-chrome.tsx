@@ -12,7 +12,6 @@ import {
   sessionFromDjangoUser,
 } from "@/lib/django-auth";
 import { useSession } from "@/hooks/use-session";
-import { isProductionMode } from "@/lib/runtime-mode";
 
 // Links to /explore are plain anchors on purpose: the map explorer attaches
 // its behavior once per page load, so it must be entered with a full navigation.
@@ -28,6 +27,7 @@ export function SiteHeader({
 }) {
   const [open, setOpen] = useState(false);
   const [pastHero, setPastHero] = useState(false);
+  const [overHeroScrolled, setOverHeroScrolled] = useState(false);
   const menuId = useId();
   const navRef = useRef<HTMLElement>(null);
   const [session, refreshSession] = useSession();
@@ -75,6 +75,7 @@ export function SiteHeader({
         ? hero.getBoundingClientRect().bottom
         : window.innerHeight - window.scrollY;
       setPastHero(bottom <= headerH);
+      setOverHeroScrolled(window.scrollY > 24 && bottom > headerH);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
@@ -103,7 +104,7 @@ export function SiteHeader({
   }, [open]);
 
   return (
-    <header className={`page-header${overHero && !pastHero ? " page-header-over-hero" : ""}`}>
+    <header className={`page-header${overHero && !pastHero ? " page-header-over-hero" : ""}${overHeroScrolled ? " page-header-hidden" : ""}`}>
       <div className="page-header-inner">
         {/* The logo opens the map at /, which is the explorer. It must be a
             plain anchor: the explorer attaches on a full page navigation. */}
@@ -204,7 +205,10 @@ export function SiteFooter() {
 
         <div className="site-footer-bottom">
           <p>© {new Date().getFullYear()} {brand.name}</p>
-          <p>{!isProductionMode ? "Sample listings are not verified. " : ""}{brand.boundaryCredit}</p>
+          <nav className="site-footer-legal" aria-label="Legal information">
+            <Link href="/privacy">Privacy Policy</Link>
+            <Link href="/terms">Terms and Conditions</Link>
+          </nav>
         </div>
       </div>
     </footer>

@@ -17,6 +17,8 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: absoluteUrl("/homepage"), lastModified: now, changeFrequency: "monthly", priority: 0.7 },
     { url: absoluteUrl("/providers"), lastModified: now, changeFrequency: "weekly", priority: 0.7 },
     { url: absoluteUrl("/become-a-provider"), lastModified: now, changeFrequency: "monthly", priority: 0.5 },
+    { url: absoluteUrl("/privacy"), lastModified: now, changeFrequency: "yearly", priority: 0.2 },
+    { url: absoluteUrl("/terms"), lastModified: now, changeFrequency: "yearly", priority: 0.2 },
   ];
 
   const listings: MetadataRoute.Sitemap = seedDataset.properties

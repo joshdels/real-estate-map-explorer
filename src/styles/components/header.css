@@ -141,6 +141,34 @@
   background: rgb(255 255 255 / 96%);
   box-shadow: 0 10px 28px rgb(20 27 69 / 18%);
 }
+.map-new-property {
+  position: fixed;
+  z-index: 750;
+  top: 76px;
+  right: 24px;
+  display: inline-flex;
+  min-height: 42px;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid rgb(255 255 255 / 60%);
+  border-radius: 999px;
+  background: var(--color-brand);
+  box-shadow: 0 10px 28px rgb(20 27 69 / 28%);
+  color: #fff;
+  font-size: .82rem;
+  font-weight: 800;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+.map-new-property[hidden] { display: none; }
+.map-new-property:hover { background: var(--color-brand-dark); color: #fff; }
+.map-new-property:focus-visible { outline: 3px solid var(--color-neon); outline-offset: 2px; }
+.map-new-property .ph { font-size: 1.05rem; }
+@media (max-width: 600px) {
+  .map-new-property { top: 132px; right: 12px; }
+}
 .map-area-filter label + label {
   border-left: 1px solid #d9dcef;
 }

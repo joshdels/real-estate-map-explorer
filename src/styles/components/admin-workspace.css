@@ -34,20 +34,20 @@
   font-size: 1.55rem;
 }
 .admin-tabs {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  display: flex;
   border-bottom: 1px solid var(--color-border);
   background: #f8fafc;
 }
 .admin-tabs button {
+  flex: 1 1 0;
   min-width: 0;
-  padding: 15px 4px 13px;
+  padding: 15px 8px 13px;
   border: 0;
   border-bottom: 3px solid transparent;
   background: transparent;
   color: #587086;
   cursor: pointer;
-  font-size: 0.72rem;
+  font-size: 0.82rem;
   font-weight: 800;
 }
 .admin-tabs button.is-active {
@@ -70,6 +70,37 @@
   gap: 18px;
   margin-bottom: 30px;
 }
+.admin-form .create-section { overflow: hidden; border: 1px solid #dce4e8; border-radius: 12px; background: #fff; }
+.admin-form .create-section summary { display: flex; min-height: 48px; align-items: center; justify-content: space-between; gap: 12px; padding: 0 14px; color: var(--color-ink-strong); cursor: pointer; font-size: .9rem; font-weight: 850; list-style: none; }
+.admin-form .create-section summary::-webkit-details-marker { display: none; }
+.admin-form .create-section summary small { color: var(--color-muted); font-size: .72rem; font-weight: 650; }
+.admin-form .create-section summary .ph { color: var(--color-brand); font-size: 1rem; transition: transform 150ms ease; }
+.admin-form .create-section:not([open]) summary .ph { transform: rotate(-90deg); }
+.create-section-body { display: grid; gap: 14px; padding: 4px 14px 14px; border-top: 1px solid #edf0f5; }
+.boundary-actions { position: sticky; bottom: -14px; z-index: 1; display: flex; flex-wrap: wrap; gap: 8px; padding: 10px 0 0; background: #fff; }
+.boundary-actions .outline-button { flex: 1 1 auto; min-width: 0; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.boundary-actions .secondary-button { flex: 0 0 auto; min-height: 46px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 14px; border: 1px solid #d5dbea; border-radius: 9px; background: #fff; color: #a7192d; cursor: pointer; font: inherit; font-size: .76rem; font-weight: 800; }
+.boundary-actions .secondary-button[hidden] { display: none; }
+.boundary-actions .outline-button.is-active { border-color: var(--color-brand); background: var(--color-brand); color: #fff; }
+.utility-fields { display: grid; gap: 18px; }
+.utility-field { display: grid; gap: 10px; padding: 14px; border: 1px solid #e2e7f1; border-radius: 12px; background: #fbfcff; }
+.utility-field-head { display: inline-flex; align-items: center; gap: 8px; color: var(--color-ink-strong); font-size: .86rem; font-weight: 850; }
+.utility-field-head .ph { color: var(--color-brand); font-size: 1.1rem; }
+.utility-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.utility-empty { margin: 0; color: var(--color-muted); font-size: .78rem; }
+.utility-chip { display: inline-flex; align-items: center; gap: 6px; padding: 5px 6px 5px 12px; border: 1px solid #d5dbea; border-radius: 999px; background: #fff; color: #27405a; font-size: .78rem; font-weight: 700; }
+.utility-chip-remove { display: inline-grid; width: 20px; height: 20px; place-items: center; padding: 0; border: 0; border-radius: 50%; background: #eef1f8; color: #5a6b85; cursor: pointer; }
+.utility-chip-remove:hover { background: #e2112a; color: #fff; }
+.utility-chip-remove .ph { font-size: .8rem; }
+.utility-add { display: flex; gap: 8px; }
+.utility-add input { flex: 1 1 auto; min-width: 0; }
+.utility-add-button { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-height: 42px; padding: 0 14px; border: 1px solid var(--color-brand); border-radius: 9px; background: var(--color-brand); color: #fff; font: inherit; font-size: .8rem; font-weight: 800; cursor: pointer; }
+.utility-add-button:hover { background: var(--color-brand-dark); }
+.utility-add-button .ph { font-size: .95rem; }
+.media-subsection { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid #e4e8f1; }
+.media-subsection > strong { color: var(--color-ink-strong); font-size: .84rem; }
+.boundary-overlap-status { margin: 10px 0 0; padding: 9px 10px; border-radius: 8px; background: #eaf7f1; color: #176548; font-size: .75rem; font-weight: 750; line-height: 1.4; }
+.boundary-overlap-status.has-overlap { background: #fee9ed; color: #a7192d; }
 .admin-form label,
 .dialog-label {
   display: grid;

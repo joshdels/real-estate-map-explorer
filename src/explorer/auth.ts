@@ -6,7 +6,7 @@ import {
   type DjangoUser,
 } from "@/lib/django-auth";
 import { isProductionMode } from "@/lib/runtime-mode";
-import { clearSession, getSession } from "@/lib/session";
+import { can, clearSession, getSession } from "@/lib/session";
 
 export class AuthController {
   private user: DjangoUser | null = null;
@@ -45,6 +45,8 @@ export class AuthController {
     const providerCta = qs<HTMLAnchorElement>("#map-provider-cta");
     const menuAccountLink = qs<HTMLAnchorElement>("#map-menu-auth");
     const menuProviderLink = qs<HTMLAnchorElement>("#map-menu-provider");
+    const newPropertyLink = qs<HTMLButtonElement>("#map-new-property");
+    newPropertyLink.hidden = !can(session, "edit-listing");
     if (session) {
       const workspace = session.role === "client" ? "/dashboard" : "/staff";
       accountLink.textContent = session.name;

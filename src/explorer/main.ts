@@ -18,6 +18,7 @@ import {
   listingsInBounds,
   providerRatings,
   publicListings,
+  isPublic,
   type ListingCriteria,
   type ListingSort,
   type ProviderRating,
@@ -51,7 +52,12 @@ async function start(): Promise<void> {
   const store = new PropertyStore(repositoryResult.repository);
   await store.initialize();
   if (repositoryResult.message) console.info(repositoryResult.message);
-  renderAgent(store.snapshot().agent);
+  // The listing workspace is for adding lot details, so keep the public land
+  // specialist card off that surface.
+  const inWorkspace =
+    new URLSearchParams(location.search).has("workspace") ||
+    location.pathname === "/list-property";
+  if (!inWorkspace) renderAgent(store.snapshot().agent);
   const details = new DetailsPanel();
   const media = new MediaViewer();
   const nearby = new NearbyPanel();
@@ -76,6 +82,14 @@ async function start(): Promise<void> {
     },
     () => auth.isAuthenticated(),
   );
+  qs<HTMLButtonElement>("#map-new-property").addEventListener("click", () => {
+    details.close();
+    map.clearSelection();
+    map.hideRoutes();
+    map.hidePanoramas();
+    nearby.close();
+    admin.startNewProperty();
+  });
   listingPortal.current = setupListingPortal(
     map,
     store.snapshot(),
@@ -84,6 +98,8 @@ async function start(): Promise<void> {
   );
   const openDetails = (property: Property) => {
     nearby.close();
+    // The info box covers the map, so hide the New property button behind it.
+    qs<HTMLButtonElement>("#map-new-property").hidden = true;
     listingPortal.current?.select(property.id);
     details.open(
       property,
@@ -111,7 +127,8 @@ async function start(): Promise<void> {
         const data = store.snapshot();
         listingPortal.current?.render(data);
         const updated = data.properties.find((item) => item.id === selected.id);
-        if (updated) map.focus(updated);
+        if (updated && isPublic(updated)) map.focus(updated);
+        else details.close();
         return updated;
       },
       (points, onChange) => map.startBoundaryEdit(points, onChange),
@@ -123,13 +140,24 @@ async function start(): Promise<void> {
     // the real panel width and offsets the camera clear of it.
     map.focus(property);
   };
+  admin.onPropertyCreated = openDetails;
   map.onPropertySelect(openDetails);
-  details.onClose = () => { map.clearSelection(); map.hideRoutes(); nearby.close(); };
+  details.onClose = () => {
+    map.clearSelection();
+    map.hideRoutes();
+    nearby.close();
+    const session = getSession();
+    qs<HTMLButtonElement>("#map-new-property").hidden = !(session && can(session, "edit-listing"));
+  };
   const query = new URLSearchParams(location.search);
   if (query.get("view") !== "list") listingPortal.current.showMap();
-  if (query.has("workspace") || location.pathname === "/list-property") {
+  // The dedicated split workspace opens the form on load. On the plain map the
+  // admin lands on the map and opens the form from the New property button.
+  if (location.pathname === "/list-property") {
     listingPortal.current.showMap();
     admin.requestAccess();
+  } else if (query.has("workspace")) {
+    listingPortal.current.showMap();
   }
   const deepLinkId = query.get("property");
   let deepLinkProperty: Property | undefined;

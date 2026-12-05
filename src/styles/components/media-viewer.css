@@ -27,8 +27,9 @@
   padding: 16px 20px;
 }
 .media-dialog h2 {
-  margin: 3px 0 0;
-  font-size: 1.2rem;
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 850;
 }
 .media-dialog header button {
   width: 42px;
@@ -63,10 +64,12 @@
   position: absolute;
   z-index: 2;
   top: 50%;
-  display: grid;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 48px;
   height: 48px;
-  place-items: center;
+  padding: 0;
   transform: translateY(-50%);
   border: 1px solid #ffffff80;
   border-radius: 50%;
@@ -74,6 +77,7 @@
   color: #fff;
   cursor: pointer;
   font-size: 2rem;
+  line-height: 1;
 }
 .gallery-previous {
   left: 16px;
@@ -99,9 +103,13 @@
 }
 .media-caption {
   margin: 0;
-  padding: 12px 20px 16px;
-  color: var(--color-muted);
-  font-size: 0.78rem;
+  padding: 0 20px 14px;
+  color: var(--color-ink-strong);
+  font-size: 0.92rem;
+  font-weight: 700;
+}
+.media-caption:empty {
+  display: none;
 }
 @media (max-width: 600px) {
   .media-backdrop {
@@ -142,9 +150,6 @@
   }
   .admin-header h1 {
     font-size: 1.2rem;
-  }
-  .admin-tabs {
-    grid-template-columns: repeat(2, 1fr);
   }
   .admin-scroll {
     padding: 18px 16px max(18px, env(safe-area-inset-bottom));

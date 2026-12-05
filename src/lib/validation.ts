@@ -253,7 +253,7 @@ export function validateDataset(value: unknown): Dataset {
 
 export function parseImageUrls(value: FormDataEntryValue | null): PropertyImage[] {
   return String(value ?? "")
-    .split(/\n/)
+    .split(/[\n,]+/)
     .map((item) => item.trim())
     .flatMap((item, index) => {
       const [first, second] = item.split("|").map((part) => part.trim());

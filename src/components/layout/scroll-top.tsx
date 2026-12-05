@@ -8,11 +8,12 @@ export function ScrollTop() {
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
-    // Only surface near the bottom of the page, when a lower section is in view.
     const onScroll = () => {
-      const bottomGap =
-        document.documentElement.scrollHeight - (window.scrollY + window.innerHeight);
-      setVisible(bottomGap < window.innerHeight * 0.75);
+      const hero = document.querySelector<HTMLElement>(".home-hero");
+      const revealAt = hero
+        ? hero.offsetTop + hero.offsetHeight - 68
+        : window.innerHeight * 0.75;
+      setVisible(window.scrollY >= revealAt);
     };
     onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });

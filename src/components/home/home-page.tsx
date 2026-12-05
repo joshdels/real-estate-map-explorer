@@ -15,6 +15,7 @@ import {
 } from "@phosphor-icons/react/dist/ssr";
 import { brand } from "@/lib/brand";
 import { RegionMapSelector } from "@/components/home/region-map-selector";
+import { HomeSectionReveal } from "@/components/home/home-section-reveal";
 
 const problemIcons = [Warning, CursorClick, Path];
 const stepIcons = [MapPin, CursorClick, Storefront];
@@ -24,11 +25,16 @@ export function HomePage() {
   const { home } = brand;
   return (
     <>
+      <HomeSectionReveal />
       {/* 1. Character: the land buyer and seller, and what they want. */}
       <section className="home-hero" aria-labelledby="hero-title">
         <div className="home-wrap home-hero-inner">
-          <p className="home-eyebrow">{home.heroKicker}</p>
-          <h1 id="hero-title">{home.heroTitle}</h1>
+          <h1 id="hero-title">
+            <span className="hero-title-accent">{home.heroTitleAccent}</span>{" "}
+            {home.heroTitleMiddle}{" "}
+            <span className="hero-title-accent">{home.heroTitleSellerAccent}</span>{" "}
+            {home.heroTitleEnd}
+          </h1>
           <p className="home-hero-lead">{home.heroLead}</p>
           <div className="home-actions">
             {/* Plain anchor: the map explorer attaches on a full navigation. */}
@@ -48,7 +54,6 @@ export function HomePage() {
       <section className="home-section" aria-labelledby="problem-title">
         <div className="home-wrap">
           <header className="home-head">
-            <p className="section-kicker">{home.problemKicker}</p>
             <h2 id="problem-title">{home.problemTitle}</h2>
             <p>{home.problemLead}</p>
           </header>
@@ -71,7 +76,6 @@ export function HomePage() {
       <section className="home-section home-guide" aria-labelledby="guide-title">
         <div className="home-wrap home-guide-inner">
           <span className="home-guide-icon" aria-hidden="true"><Compass /></span>
-          <p className="section-kicker home-kicker-light">{home.guideKicker}</p>
           <h2 id="guide-title">{home.guideTitle}</h2>
           <p>{home.guideLead}</p>
           <div className="home-actions">
@@ -85,7 +89,6 @@ export function HomePage() {
       <section className="home-section home-section-tint" aria-labelledby="steps-title">
         <div className="home-wrap">
           <header className="home-head">
-            <p className="section-kicker">{home.stepsKicker}</p>
             <h2 id="steps-title">{home.stepsTitle}</h2>
           </header>
           <ol className="home-steps">
@@ -120,7 +123,6 @@ export function HomePage() {
       <section className="home-section home-section-tint" aria-labelledby="stakes-title">
         <div className="home-wrap">
           <header className="home-head">
-            <p className="section-kicker">{home.stakesKicker}</p>
             <h2 id="stakes-title">{home.stakesTitle}</h2>
             <p>{home.stakesLead}</p>
           </header>
@@ -142,7 +144,6 @@ export function HomePage() {
       <section className="home-section" aria-labelledby="benefits-title">
         <div className="home-wrap">
           <header className="home-head">
-            <p className="section-kicker">{home.successKicker}</p>
             <h2 id="benefits-title">{home.benefitsTitle}</h2>
           </header>
           <div className="home-grid">
@@ -160,7 +161,7 @@ export function HomePage() {
         </div>
       </section>
 
-      <section className="home-section" aria-labelledby="cta-title">
+      <section className="home-section home-cta-section" aria-labelledby="cta-title">
         <div className="home-wrap home-cta">
           <h2 id="cta-title" className="sr-only">Get started</h2>
           <article className="home-cta-card">

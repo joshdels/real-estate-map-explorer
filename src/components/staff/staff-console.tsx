@@ -146,7 +146,7 @@ export function StaffConsole() {
     record(message);
   };
   const suspend = (property: Property) =>
-    act(`Suspended “${property.title}”. It is hidden from the public.`, (store) =>
+    act(`Archived “${property.title}”. It is hidden from the public but kept on record.`, (store) =>
       store.updateProperty(property.id, { review: "suspended" }),
     );
 
@@ -158,10 +158,10 @@ export function StaffConsole() {
 
   const tabs: { id: Tab; label: string; count?: number; show: boolean }[] = [
     { id: "properties", label: "Properties", count: data.properties.length, show: true },
-    { id: "queue", label: "Review queue", count: pending.length, show: true },
-    { id: "flags", label: "Flags", count: reports.length + flaggedReviews.length, show: true },
-    { id: "assisted", label: "Assisted listings", count: openCases.length, show: true },
-    { id: "suspended", label: "Suspended", count: suspended.length, show: true },
+    { id: "queue", label: "Needs review", count: pending.length, show: true },
+    { id: "flags", label: "Reports", count: reports.length + flaggedReviews.length, show: true },
+    { id: "assisted", label: "Assisted", count: openCases.length, show: true },
+    { id: "suspended", label: "Archived", count: suspended.length, show: true },
     { id: "providers", label: "Providers", show: true },
     { id: "activity", label: "Activity log", show: allowed("view-activity") },
   ];
@@ -169,21 +169,24 @@ export function StaffConsole() {
   return (
     <>
       <section className="page-section staff-workspace-header" aria-labelledby="staff-title">
-        <div className="section-heading">
+        <div className="staff-header-top">
           <div>
-            <p className="section-kicker">{ROLE_LABELS[staff.role]} panel</p>
             <h1 id="staff-title">Staff workspace</h1>
-            <p className="section-lead">Manage plots, providers, reviews, and reports. Signed in as {staff.name}.</p>
+            <p className="section-lead">Add properties, review new listings, and keep records accurate.</p>
           </div>
+          <p className="staff-signed-in">
+            Signed in as <strong>{staff.name}</strong>
+            <span>{ROLE_LABELS[staff.role]}</span>
+          </p>
         </div>
-        <div className="tab-row" role="group" aria-label="Staff sections">
+        <div className="tab-row" role="tablist" aria-label="Staff sections">
           {tabs.filter((item) => item.show).map((item) => (
-            <button key={item.id} type="button" aria-pressed={tab === item.id} className={tab === item.id ? "is-active" : undefined} onClick={() => setTab(item.id)}>
-              {item.label}{item.count !== undefined ? <span className="tab-count"> {item.count}</span> : null}
+            <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} className={tab === item.id ? "is-active" : undefined} onClick={() => setTab(item.id)}>
+              {item.label}{item.count !== undefined ? <span className="tab-count">{item.count}</span> : null}
             </button>
           ))}
         </div>
-        <p className="form-note" role="status" aria-live="polite">{note}</p>
+        <p className="staff-flash" role="status" aria-live="polite">{note}</p>
         {!ready ? <p className="form-note">Loading listing data…</p> : null}
       </section>
 
@@ -198,9 +201,9 @@ export function StaffConsole() {
       ) : null}
 
       {tab === "queue" ? (
-        <section className="page-section" aria-labelledby="queue-title">
-          <h2 id="queue-title">Listings waiting for review</h2>
-          <p className="section-lead">New listings are public immediately and labeled as not yet reviewed. “Mark reviewed” records that staff looked at the listing; it does not verify ownership, price, or the boundary.</p>
+        <section className="page-section staff-panel" aria-labelledby="queue-title">
+          <h2 id="queue-title">Needs review</h2>
+          <p className="section-lead">New listings go public right away. Mark reviewed to record that a staff member looked at it. This does not verify ownership, price, or the boundary.</p>
           {pending.length === 0 ? <p className="empty-state">Nothing is waiting for review.</p> : null}
           <ul className="work-list">
             {pending.map((item) => (
@@ -212,7 +215,7 @@ export function StaffConsole() {
                 </div>
                 <div className="work-actions">
                   <button className="primary-action" type="button" onClick={() => void act(`Marked “${item.title}” as reviewed.`, (store) => store.updateProperty(item.id, { review: "reviewed" }))}>Mark reviewed</button>
-                  <button className="secondary-action danger" type="button" onClick={() => void suspend(item)}>Suspend</button>
+                  <button className="secondary-action danger" type="button" onClick={() => void suspend(item)}>Archive</button>
                 </div>
               </li>
             ))}
@@ -222,9 +225,9 @@ export function StaffConsole() {
 
       {tab === "flags" ? (
         <>
-          <section className="page-section" aria-labelledby="reports-title">
+          <section className="page-section staff-panel" aria-labelledby="reports-title">
             <h2 id="reports-title">Reported listings</h2>
-            <p className="section-lead">Reports are stored in this browser only, so you see flags raised on this device.</p>
+            <p className="section-lead">Reports are saved in this browser only, so you see the ones raised on this device.</p>
             {reports.length === 0 ? <p className="empty-state">No open listing reports.</p> : null}
             <ul className="work-list">
               {reports.map((report) => {
@@ -240,7 +243,7 @@ export function StaffConsole() {
                       {property ? <Link className="secondary-action" href={`/property/${encodeURIComponent(property.id)}`}>Open listing</Link> : null}
                       <button className="secondary-action" type="button" onClick={() => { removeReport(report.id); record(`Dismissed a report on “${report.title ?? report.propertyId}”.`); }}>Dismiss report</button>
                       {property && property.review !== "suspended" ? (
-                        <button className="secondary-action danger" type="button" onClick={async () => { await suspend(property); removeReportsFor(property.id); reloadLocal(); }}>Suspend listing</button>
+                        <button className="secondary-action danger" type="button" onClick={async () => { await suspend(property); removeReportsFor(property.id); reloadLocal(); }}>Archive listing</button>
                       ) : null}
                     </div>
                   </li>
@@ -248,7 +251,7 @@ export function StaffConsole() {
               })}
             </ul>
           </section>
-          <section className="page-section page-section-tint" aria-labelledby="flagged-reviews-title">
+          <section className="page-section staff-panel staff-panel-tint" aria-labelledby="flagged-reviews-title">
             <h2 id="flagged-reviews-title">Flagged provider reviews</h2>
             <p className="section-lead">Flagged reviews do not count toward a provider rating until staff keep them.</p>
             {flaggedReviews.length === 0 ? <p className="empty-state">No flagged reviews.</p> : null}
@@ -271,7 +274,7 @@ export function StaffConsole() {
       ) : null}
 
       {tab === "assisted" ? (
-        <section className="page-section" aria-labelledby="assisted-title">
+        <section className="page-section staff-panel" aria-labelledby="assisted-title">
           <h2 id="assisted-title">Assisted listings</h2>
           <p className="section-lead">Track clients who asked staff to prepare their listing. Cases stay in this browser.</p>
           <div className="panel-columns">
@@ -345,10 +348,10 @@ export function StaffConsole() {
       ) : null}
 
       {tab === "suspended" ? (
-        <section className="page-section" aria-labelledby="suspended-title">
-          <h2 id="suspended-title">Suspended listings</h2>
-          <p className="section-lead">Suspended listings are hidden from search, the map, provider pages, and direct links.</p>
-          {suspended.length === 0 ? <p className="empty-state">No suspended listings.</p> : null}
+        <section className="page-section staff-panel" aria-labelledby="suspended-title">
+          <h2 id="suspended-title">Archived listings</h2>
+          <p className="section-lead">Archived listings are hidden from search, the map, provider pages, and direct links. Their data is kept until an administrator deletes it.</p>
+          {suspended.length === 0 ? <p className="empty-state">No archived listings.</p> : null}
           <ul className="work-list">
             {suspended.map((item) => (
               <li key={item.id}>
@@ -359,20 +362,20 @@ export function StaffConsole() {
                 <div className="work-actions">
                   {allowed("restore-listing") ? (
                     <>
-                      <button className="secondary-action" type="button" onClick={() => void act(`Restored “${item.title}” to the review queue.`, (store) => store.updateProperty(item.id, { review: "pending" }))}>Restore to queue</button>
+                      <button className="secondary-action" type="button" onClick={() => void act(`Restored “${item.title}” to the review queue.`, (store) => store.updateProperty(item.id, { review: "pending" }))}>Restore</button>
                       <button
                         className="secondary-action danger"
                         type="button"
                         onClick={() => {
-                          if (window.confirm(`Delete “${item.title}” permanently? This cannot be undone.`))
+                          if (window.confirm(`Delete “${item.title}” for good? The record cannot be recovered.`))
                             void act(`Deleted “${item.title}”.`, (store) => store.removeProperty(item.id));
                         }}
                       >
-                        Delete permanently
+                        Delete for good
                       </button>
                     </>
                   ) : (
-                    <span className="work-warning">An administrator can restore or delete this listing.</span>
+                    <span className="work-warning">Only an administrator can restore or delete an archived listing.</span>
                   )}
                 </div>
               </li>
@@ -382,7 +385,7 @@ export function StaffConsole() {
       ) : null}
 
       {tab === "providers" ? (
-        <section className="page-section" aria-labelledby="staff-providers-title">
+        <section className="page-section staff-panel" aria-labelledby="staff-providers-title">
           <h2 id="staff-providers-title">Providers</h2>
           <div className="panel-columns">
             <ul className="work-list">
@@ -431,7 +434,7 @@ export function StaffConsole() {
       ) : null}
 
       {tab === "activity" && allowed("view-activity") ? (
-        <section className="page-section" aria-labelledby="activity-title">
+        <section className="page-section staff-panel" aria-labelledby="activity-title">
           <h2 id="activity-title">Activity log</h2>
           <p className="section-lead">The last 100 client and staff actions recorded in this browser. Not a tamper-proof audit trail.</p>
           {activity.length === 0 ? <p className="empty-state">No activity recorded yet.</p> : null}

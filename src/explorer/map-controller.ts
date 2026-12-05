@@ -22,12 +22,17 @@ const SOURCE_IDS = {
   draft: "boundary-draft",
   area: "admin-area",
   lots: "lots",
+  neighbors: "neighbor-lots",
 } as const;
 
 // Lots group into one bubble up to this zoom; zoom past it and every lot pin
 // shows on its own. Keep it low enough that street-level views are never
 // clustered.
 const CLUSTER_MAX_ZOOM = 11;
+// Keep a selected lot's parcel outline visible through regional and province
+// zooms; only at country scale (the whole Philippines) does it fall back to the
+// same price marker or cluster used by every other listing.
+const SELECTION_POLYGON_MIN_ZOOM = 7;
 
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
@@ -48,6 +53,12 @@ export class MapController {
   private readonly panoramaEditMarkers: maplibregl.Marker[] = [];
   private boundaryEditPoints: Coordinate[] = [];
   private boundaryEditChange?: (points: Coordinate[]) => void;
+  // Vertices a boundary click can snap onto: the lot being drawn or edited, plus
+  // neighboring lot corners. Pixel-based so snapping feels the same at any zoom.
+  private draftPoints: Coordinate[] = [];
+  private neighborVertices: Coordinate[] = [];
+  private snapClicks = false;
+  private static readonly SNAP_PIXELS = 14;
   private data!: Dataset;
   private selectedProperty?: Property;
   private peekedId?: string;
@@ -102,8 +113,13 @@ export class MapController {
       if (this.data) this.render(this.data);
     });
     this.map.on("click", (event: MapMouseEvent) =>
-      this.mapClickHandler?.([event.lngLat.lat, event.lngLat.lng]),
+      this.mapClickHandler?.(
+        this.snapClicks
+          ? this.snapCoordinate([event.lngLat.lat, event.lngLat.lng])
+          : [event.lngLat.lat, event.lngLat.lng],
+      ),
     );
+    this.map.on("zoom", () => this.syncSelectedZoomStyle());
   }
 
   destroy(): void {
@@ -355,11 +371,19 @@ export class MapController {
   private highlight(property: Property): void {
     this.clearSelection();
     this.selectedProperty = property;
-    this.markers
-      .get(property.id)
-      ?.getElement()
-      .classList.add("lot-label-selected");
+    this.syncSelectedZoomStyle();
     this.syncSelection();
+  }
+
+  private syncSelectedZoomStyle(): void {
+    if (!this.selectedProperty) return;
+    this.markers
+      .get(this.selectedProperty.id)
+      ?.getElement()
+      .classList.toggle(
+        "lot-label-selected",
+        this.map.getZoom() >= SELECTION_POLYGON_MIN_ZOOM,
+      );
   }
 
   clearSelection(): void {
@@ -442,23 +466,43 @@ export class MapController {
   setClickMode(
     handler: ((point: Coordinate) => void) | null,
     message?: string,
+    snap = false,
   ): void {
     this.mapClickHandler = handler ?? undefined;
+    this.snapClicks = Boolean(handler) && snap;
     this.map.getCanvas().style.cursor = handler ? "crosshair" : "";
     this.hint(message);
   }
 
-  showDraft(points: Coordinate[]): void {
+  // Pull a boundary click onto the nearest existing corner (the lot being drawn
+  // and its neighbors) when it lands within a few pixels, so edges meet cleanly.
+  private snapCoordinate(point: Coordinate): Coordinate {
+    const target = this.map.project(toLngLat(point));
+    let best: Coordinate | undefined;
+    let bestDistance = MapController.SNAP_PIXELS;
+    for (const candidate of [...this.draftPoints, ...this.neighborVertices]) {
+      const screen = this.map.project(toLngLat(candidate));
+      const distance = Math.hypot(screen.x - target.x, screen.y - target.y);
+      if (distance < bestDistance) {
+        bestDistance = distance;
+        best = candidate;
+      }
+    }
+    return best ? ([...best] as Coordinate) : point;
+  }
+
+  showDraft(points: Coordinate[], overlapping = false): void {
+    this.draftPoints = points.map((item) => [...item] as Coordinate);
     const features: Feature[] = points.map((point, index) => ({
       type: "Feature",
-      properties: { label: String(index + 1) },
+      properties: { label: String(index + 1), overlapping },
       geometry: { type: "Point", coordinates: toLngLat(point) },
     }));
     if (points.length > 1) {
       const line = [...points, ...(points.length > 2 ? [points[0]] : [])];
       features.push({
         type: "Feature",
-        properties: {},
+        properties: { overlapping },
         geometry: { type: "LineString", coordinates: line.map(toLngLat) },
       });
     }
@@ -466,8 +510,31 @@ export class MapController {
   }
 
   clearDraft(): void {
+    this.draftPoints = [];
     this.setSourceData(SOURCE_IDS.draft, featureCollection([]));
     this.setClickMode(null);
+  }
+
+  showNeighborLots(properties: Property[]): void {
+    this.neighborVertices = properties.flatMap((property) =>
+      property.polygon.map((point) => [...point] as Coordinate),
+    );
+    this.setSourceData(
+      SOURCE_IDS.neighbors,
+      featureCollection(properties.map((property) => ({
+        type: "Feature",
+        properties: { id: property.id, title: property.title },
+        geometry: {
+          type: "Polygon",
+          coordinates: [[...property.polygon, property.polygon[0]].map(toLngLat)],
+        },
+      }))),
+    );
+  }
+
+  hideNeighborLots(): void {
+    this.neighborVertices = [];
+    this.setSourceData(SOURCE_IDS.neighbors, featureCollection([]));
   }
 
   startBoundaryEdit(points: Coordinate[], onChange: (points: Coordinate[]) => void): void {
@@ -481,7 +548,7 @@ export class MapController {
       this.renderBoundaryEditMarkers();
       this.showDraft(this.boundaryEditPoints);
       this.boundaryEditChange?.(this.boundaryEditPoints.map((item) => [...item] as Coordinate));
-    }, "Drag a numbered corner to move it. Click the map to add a corner.");
+    }, "Drag a numbered corner, press a small plus between corners, or click the map to add a point.", true);
   }
 
   stopBoundaryEdit(): void {
@@ -543,6 +610,24 @@ export class MapController {
         this.boundaryEditChange?.(this.boundaryEditPoints.map((item) => [...item] as Coordinate));
       });
       this.boundaryEditMarkers.push(marker);
+      const nextIndex = (index + 1) % this.boundaryEditPoints.length;
+      const next = this.boundaryEditPoints[nextIndex];
+      const midpoint: Coordinate = [(point[0] + next[0]) / 2, (point[1] + next[1]) / 2];
+      const add = document.createElement("button");
+      add.type = "button";
+      add.className = "boundary-edit-midpoint";
+      add.append(phosphorIcon("plus"));
+      add.setAttribute("aria-label", `Add a point between corners ${index + 1} and ${nextIndex + 1}`);
+      add.addEventListener("click", (event) => {
+        event.stopPropagation();
+        this.boundaryEditPoints.splice(index + 1, 0, midpoint);
+        this.renderBoundaryEditMarkers();
+        this.showDraft(this.boundaryEditPoints);
+        this.boundaryEditChange?.(this.boundaryEditPoints.map((item) => [...item] as Coordinate));
+      });
+      this.boundaryEditMarkers.push(
+        new maplibregl.Marker({ element: add, anchor: "center" }).setLngLat(toLngLat(midpoint)).addTo(this.map),
+      );
     });
   }
 
@@ -798,12 +883,14 @@ export class MapController {
       id: "property-selection-fill",
       type: "fill",
       source: SOURCE_IDS.selection,
+      minzoom: SELECTION_POLYGON_MIN_ZOOM,
       paint: { "fill-color": "#629aff", "fill-opacity": 0.22 },
     });
     this.map.addLayer({
       id: "property-selection-line",
       type: "line",
       source: SOURCE_IDS.selection,
+      minzoom: SELECTION_POLYGON_MIN_ZOOM,
       paint: { "line-color": "#4d8dff", "line-width": 3 },
     });
     this.map.addSource(SOURCE_IDS.routes, geoJsonSource());
@@ -830,12 +917,25 @@ export class MapController {
       },
     });
     this.map.addSource(SOURCE_IDS.draft, geoJsonSource());
+    this.map.addSource(SOURCE_IDS.neighbors, geoJsonSource());
+    this.map.addLayer({
+      id: "neighbor-lots-fill",
+      type: "fill",
+      source: SOURCE_IDS.neighbors,
+      paint: { "fill-color": "#8b5cf6", "fill-opacity": 0.12 },
+    });
+    this.map.addLayer({
+      id: "neighbor-lots-line",
+      type: "line",
+      source: SOURCE_IDS.neighbors,
+      paint: { "line-color": "#c4b5fd", "line-width": 2, "line-dasharray": [2, 1] },
+    });
     this.map.addLayer({
       id: "boundary-draft-line",
       type: "line",
       source: SOURCE_IDS.draft,
       paint: {
-        "line-color": "#5286e6",
+        "line-color": ["case", ["boolean", ["get", "overlapping"], false], "#e51c2b", "#5286e6"],
         "line-width": 3,
         "line-dasharray": [2.3, 2],
       },
@@ -847,7 +947,7 @@ export class MapController {
       source: SOURCE_IDS.draft,
       paint: {
         "circle-radius": 7,
-        "circle-color": "#5286e6",
+        "circle-color": ["case", ["boolean", ["get", "overlapping"], false], "#e51c2b", "#5286e6"],
         "circle-stroke-color": "#ffffff",
         "circle-stroke-width": 2,
       },
@@ -875,14 +975,6 @@ export class MapController {
       paint: { "circle-radius": 0, "circle-opacity": 0 },
     });
     this.map.on("render", () => this.updateClusters());
-    this.map.on("moveend", () => {
-      const selectedId = this.selectedProperty?.id;
-      if (selectedId && !this.markersOnScreen.has(`p${selectedId}`)) {
-        // Once the selected lot folds into a zoomed-out cluster, its individual
-        // hidden price state is no longer useful. Restore it for the next view.
-        this.clearSelection();
-      }
-    });
   }
 
   private syncSelection(): void {

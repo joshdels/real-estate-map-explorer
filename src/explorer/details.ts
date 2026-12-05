@@ -6,6 +6,7 @@ import { can, getSession } from '@/lib/session';
 import type { ListingStatus } from '@/lib/types';
 import { uploadPropertyImages } from '@/lib/media-upload';
 import { listingPanoramaPoints } from '@/lib/media';
+import { utilityIcon, utilityValues } from '@/lib/utilities';
 import { googleMapsDirectionsUrl } from '@/lib/directions';
 
 type PropertyPatch = Partial<Omit<Property, 'id'>>;
@@ -30,6 +31,7 @@ export class DetailsPanel {
   private readonly quickEditButton = qs<HTMLButtonElement>('#detail-quick-edit');
   private readonly quickEditForm = qs<HTMLFormElement>('#property-quick-edit');
   private readonly cancelQuickEdit = qs<HTMLButtonElement>('#cancel-quick-edit');
+  private readonly archiveButton = qs<HTMLButtonElement>('#archive-listing');
   private readonly editPlotButton = qs<HTMLButtonElement>('#edit-plot-points');
   private readonly editPlotNote = qs<HTMLElement>('#edit-plot-note');
   private stopBoundaryEdit = (): void => {};
@@ -53,8 +55,12 @@ export class DetailsPanel {
       '#property-description': property.description || 'No description supplied.' };
     Object.entries(values).forEach(([selector, value]) => { qs<HTMLElement>(selector).textContent = value; });
     qs<HTMLElement>('#collapsed-property-title').textContent = property.title;
-    qs<HTMLElement>('#property-utilities').replaceChildren(...Object.entries(property.utilities || {}).map(([name, value]) => row(name, value)));
-    this.renderImages(property, onMedia);
+    qs<HTMLElement>('#property-utilities').replaceChildren(
+      ...Object.entries(property.utilities || {})
+        .map(([name, value]) => row(name, utilityValues(value)))
+        .filter((node): node is HTMLElement => node !== null),
+    );
+    this.renderCover(property, onMedia);
     this.renderPanorama(property, onMedia);
     qs<HTMLElement>('#property-media').replaceChildren(...mediaActions.flatMap((item) => {
       const button = mediaButton(item, property, hasRoutes, onRoute, onLayout, onPanorama, onMedia);
@@ -64,6 +70,7 @@ export class DetailsPanel {
     this.reportPanel.hidden = true;
     this.setEditing(false);
     this.quickEditButton.hidden = !can(getSession(), 'edit-listing');
+    this.reportButton.hidden = can(getSession(), 'review-listing');
     this.fillQuickEdit(property);
     this.editedPolygon = undefined;
     this.editedImages = [...(property.media?.images ?? [])].sort((a, b) => a.order - b.order);
@@ -93,14 +100,28 @@ export class DetailsPanel {
     };
     this.quickEditButton.onclick = () => this.setEditing(true);
     this.cancelQuickEdit.onclick = () => { onStopBoundaryEdit(); onStopPanoramaEdit(); this.setEditing(false); };
+    this.archiveButton.onclick = async () => {
+      if (!window.confirm(`Archive “${property.title}”? It will be hidden from the public map.`)) return;
+      this.archiveButton.disabled = true;
+      try {
+        const archived = await onUpdate(property, { review: 'suspended' });
+        if (archived) {
+          this.close();
+          return;
+        }
+        this.note('This listing could not be archived.');
+      } finally {
+        this.archiveButton.disabled = false;
+      }
+    };
     this.editPlotButton.onclick = () => {
       onStartBoundaryEdit(property.polygon, (points) => {
         this.editedPolygon = points;
-        this.editPlotNote.textContent = `${points.length} plot points. Drag a numbered corner or click the map to add one.`;
+        this.editPlotNote.textContent = `${points.length} plot points. Drag a corner or press a plus between corners.`;
       });
       this.editPlotButton.classList.add('is-active');
       this.editPlotButton.textContent = 'Editing plot points';
-      this.editPlotNote.textContent = `${property.polygon.length} plot points. Drag a numbered corner or click the map to add one.`;
+      this.editPlotNote.textContent = `${property.polygon.length} plot points. Drag a corner or press a plus between corners.`;
     };
     this.quickEditForm.onsubmit = async (event) => {
       event.preventDefault();
@@ -204,7 +225,7 @@ export class DetailsPanel {
       this.panoramaMapEditing = false;
       this.editPlotButton.classList.remove('is-active');
       this.editPlotButton.replaceChildren(phosphorIcon('polygon'), document.createTextNode('Edit plot points'));
-      this.editPlotNote.textContent = 'Move existing corners or add a new corner on the map.';
+      this.editPlotNote.textContent = 'Move corners or press a plus between corners to add a point.';
       this.editedPolygon = undefined;
     }
     const title = this.quickEditForm.elements.namedItem('title');
@@ -311,32 +332,31 @@ export class DetailsPanel {
     });
   }
 
-  private renderImages(property: Property, onMedia: (request: MediaRequest) => void): void {
-    const images = property.media?.images ?? [];
-    const grid = qs<HTMLElement>('#property-images');
-    const empty = qs<HTMLElement>('#property-images-empty');
-    grid.replaceChildren(...images.map((photo, index) => {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'property-image-thumb';
-      button.setAttribute('aria-label', `Open image ${index + 1} of ${images.length}`);
-      const image = document.createElement('img');
-      image.src = photo.url;
-      image.alt = photo.title;
-      image.loading = 'lazy';
-      button.append(image);
-      const title = document.createElement('span');
-      title.textContent = photo.title;
-      button.append(title);
-      button.onclick = () => onMedia({
-          title: `${property.title} — Photos`,
-          type: 'gallery',
-          urls: images.map((item) => item.url),
-          isExample: property.id.startsWith('property-'),
-        });
-      return button;
-    }));
-    empty.hidden = images.length > 0;
+  private renderCover(property: Property, onMedia: (request: MediaRequest) => void): void {
+    const images = [...(property.media?.images ?? [])].sort((a, b) => a.order - b.order);
+    const cover = qs<HTMLElement>('#property-cover');
+    if (images.length === 0) {
+      cover.hidden = true;
+      return;
+    }
+    const first = images[0];
+    const image = qs<HTMLImageElement>('#property-cover-image');
+    image.src = first.url;
+    image.alt = first.title || property.title;
+    const openGallery = () => onMedia({
+      title: property.title,
+      type: 'gallery',
+      urls: images.map((item) => item.url),
+      captions: images.map((item) => item.title),
+      isExample: property.id.startsWith('property-'),
+    });
+    qs<HTMLButtonElement>('#property-cover-button').onclick = openGallery;
+    const more = qs<HTMLButtonElement>('#property-cover-more');
+    more.onclick = openGallery;
+    more.hidden = images.length <= 1;
+    qs<HTMLElement>('#property-cover-more-label').textContent =
+      `View ${images.length} ${images.length === 1 ? 'photo' : 'photos'}`;
+    cover.hidden = false;
   }
 
   private renderPanorama(property: Property, onMedia: (request: MediaRequest) => void): void {
@@ -348,7 +368,17 @@ export class DetailsPanel {
     points.forEach((point) => {
       const button = document.createElement('button');
       button.type = 'button';
-      button.append(phosphorIcon('globe'), document.createTextNode(point.title));
+      const icon = document.createElement('span');
+      icon.className = 'panorama-list-icon';
+      icon.append(phosphorIcon('globe-hemisphere-west'));
+      const copy = document.createElement('span');
+      copy.className = 'panorama-list-copy';
+      const title = document.createElement('strong');
+      title.textContent = point.title;
+      const action = document.createElement('small');
+      action.textContent = 'Open 360 view';
+      copy.append(title, action);
+      button.append(icon, copy, phosphorIcon('caret-right'));
       button.onclick = () => onMedia({ title: point.title, type: 'panorama', url: point.url, isExample: property.id.startsWith('property-') });
       list.append(button);
     });
@@ -397,7 +427,28 @@ function photoMoveButton(icon: string, ariaLabel: string, textLabel: string, dis
   return button;
 }
 
-function row(name: string, value: string): HTMLElement { const wrap = document.createElement('div'); const dt = document.createElement('dt'); const dd = document.createElement('dd'); dt.textContent = name; dd.textContent = value; wrap.append(dt, dd); return wrap; }
+function row(name: string, values: string[]): HTMLElement | null {
+  if (values.length === 0) return null;
+  const wrap = document.createElement('div');
+  wrap.className = 'utility-row';
+  const dt = document.createElement('dt');
+  dt.append(phosphorIcon(utilityIcon(name)));
+  const label = document.createElement('span');
+  label.textContent = name;
+  dt.append(label);
+  const dd = document.createElement('dd');
+  dd.className = 'utility-chips';
+  dd.append(
+    ...values.map((value) => {
+      const chip = document.createElement('span');
+      chip.className = 'utility-chip';
+      chip.textContent = value;
+      return chip;
+    }),
+  );
+  wrap.append(dt, dd);
+  return wrap;
+}
 function mediaButton(item: MediaAction, property: Property, hasRoutes: boolean, onRoute: () => Promise<boolean>, onLayout: () => boolean, onPanorama: () => boolean, onMedia: (request: MediaRequest) => void): HTMLButtonElement | HTMLAnchorElement | null {
   if (item.type === 'route' && !hasRoutes) return null;
   if (item.type === 'panorama' && listingPanoramaPoints(property).length === 0) return null;
@@ -420,6 +471,14 @@ function mediaButton(item: MediaAction, property: Property, hasRoutes: boolean, 
   const label = document.createElement('span'); label.textContent = item.label; button.append(phosphorIcon(item.icon), label);
   if (item.type === 'route') { button.setAttribute('aria-pressed', 'false'); button.addEventListener('click', async () => { button.disabled = true; const active = await onRoute(); button.disabled = false; button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); }); return button; }
   if (item.type === 'layout' || item.type === 'panorama') { button.setAttribute('aria-pressed', 'false'); button.addEventListener('click', () => { const active = item.type === 'layout' ? onLayout() : onPanorama(); button.classList.toggle('is-active', active); button.setAttribute('aria-pressed', String(active)); }); return button; }
-  button.addEventListener('click', () => onMedia({ title: `${property.title} — ${item.label}`, type: item.mediaType!, url: typeof value === 'string' ? value : undefined, urls: Array.isArray(value) ? value : undefined, isExample: property.id.startsWith('property-') }));
+  button.addEventListener('click', () => onMedia({
+    title: `${property.title} — ${item.label}`,
+    type: item.mediaType!,
+    url: typeof value === 'string' ? value : undefined,
+    urls: Array.isArray(value)
+      ? value.flatMap((entry) => typeof entry === 'string' ? [entry] : 'url' in entry ? [entry.url] : [])
+      : undefined,
+    isExample: property.id.startsWith('property-'),
+  }));
   return button;
 }

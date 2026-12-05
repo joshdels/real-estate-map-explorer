@@ -30,6 +30,8 @@ export class MediaViewer {
   private readonly caption = qs<HTMLElement>("#media-caption");
   private viewer?: { destroy(): void };
   private galleryUrls: string[] = [];
+  private galleryCaptions: string[] = [];
+  private galleryBaseNote = "";
   private galleryIndex = 0;
   private touchStartX?: number;
 
@@ -65,12 +67,13 @@ export class MediaViewer {
   open(request: MediaRequest): void {
     this.close();
     this.title.textContent = request.title;
-    this.caption.textContent = request.isExample
+    this.galleryBaseNote = request.isExample
       ? "Sample media placeholder. Verify and replace before production use."
       : "Land media supplied by the listing source.";
+    this.caption.textContent = this.galleryBaseNote;
     this.backdrop.hidden = false;
     if (request.type === "gallery")
-      this.openGallery(request.urls ?? [], request.title);
+      this.openGallery(request.urls ?? [], request.title, request.captions ?? []);
     else if (request.url && validMediaUrl(request.url)) {
       if (request.type === "panorama") this.openPanorama(request.url);
       else
@@ -94,8 +97,13 @@ export class MediaViewer {
       this.showGalleryImage(this.galleryIndex + delta);
   }
 
-  private openGallery(urls: string[], title: string): void {
-    this.galleryUrls = urls.filter(validMediaUrl);
+  private openGallery(urls: string[], title: string, captions: string[] = []): void {
+    // Keep each caption aligned with its url after dropping invalid entries.
+    const valid = urls
+      .map((url, index) => ({ url, caption: captions[index] ?? "" }))
+      .filter((item) => validMediaUrl(item.url));
+    this.galleryUrls = valid.map((item) => item.url);
+    this.galleryCaptions = valid.map((item) => item.caption);
     this.galleryIndex = 0;
     if (!this.galleryUrls.length) {
       this.stage.textContent = "No valid lot images are available.";
@@ -122,6 +130,8 @@ export class MediaViewer {
     count.className = "gallery-count";
     count.textContent = `${this.galleryIndex + 1} / ${this.galleryUrls.length}`;
     this.stage.replaceChildren(image, previous, next, count);
+    const description = this.galleryCaptions[this.galleryIndex]?.trim();
+    this.caption.textContent = description || this.galleryBaseNote;
   }
 
   private openPanorama(url: string): void {
