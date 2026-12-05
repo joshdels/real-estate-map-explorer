@@ -47,6 +47,8 @@ export interface NearbyResult {
    * `error`: the backend could not be reached.
    */
   source: "osm" | "pending" | "empty" | "error";
+  /** Suggested delay before another request while a background build runs. */
+  retryAfterMs?: number;
 }
 
 export const NEARBY_CATEGORIES: NearbyCategoryMeta[] = [
@@ -133,33 +135,51 @@ function toNearbyPlace(raw: BackendNearbyPlace): NearbyPlace | null {
 export async function fetchNearbyPlaces(
   property: Pick<Property, "id" | "coordinates">,
   signal?: AbortSignal,
+  refreshEmpty = false,
 ): Promise<NearbyResult> {
   const base = apiBase();
   if (!base) return { places: [], source: "error" };
 
+  const request = new AbortController();
+  const timeout = setTimeout(() => request.abort(), 12_000);
+  const abortRequest = () => request.abort();
+  signal?.addEventListener("abort", abortRequest);
+
   try {
     const response = await fetch(
-      `${base}/api/v1/properties/${encodeURIComponent(property.id)}/nearby`,
-      { signal },
+      `${base}/api/v1/properties/${encodeURIComponent(property.id)}/nearby${refreshEmpty ? "?refresh=1" : ""}`,
+      { signal: request.signal },
     );
     if (!response.ok) return { places: [], source: "error" };
     const body = (await response.json()) as {
       places?: BackendNearbyPlace[];
       source?: string;
+      retryAfterMs?: number;
     };
     const places = (body.places ?? [])
       .map(toNearbyPlace)
       .filter((place): place is NearbyPlace => place !== null);
     const source =
-      body.source === "osm" || body.source === "pending" || body.source === "empty"
+      body.source === "osm" ||
+      body.source === "pending" ||
+      body.source === "empty" ||
+      body.source === "error"
         ? body.source
         : places.length > 0
           ? "osm"
           : "empty";
-    return { places, source };
+    const retryAfterMs = Number(body.retryAfterMs);
+    return {
+      places,
+      source,
+      ...(Number.isFinite(retryAfterMs) && retryAfterMs > 0 ? { retryAfterMs } : {}),
+    };
   } catch (error) {
     if (signal?.aborted) throw error;
     return { places: [], source: "error" };
+  } finally {
+    clearTimeout(timeout);
+    signal?.removeEventListener("abort", abortRequest);
   }
 }
 

@@ -32,6 +32,7 @@ const CLUSTER_MAX_ZOOM = 11;
 // zooms; only at country scale (the whole Philippines) does it fall back to the
 // same price marker or cluster used by every other listing.
 const SELECTION_POLYGON_MIN_ZOOM = 7;
+const ROUTE_CLUSTER_MAX_ZOOM = 14;
 
 maplibregl.setWorkerUrl("/maplibre-gl-worker.mjs");
 
@@ -44,7 +45,8 @@ export class MapController {
   private readonly clusterMarkers = new Map<number, maplibregl.Marker>();
   private markersOnScreen = new Map<string, maplibregl.Marker>();
   private activePopup?: maplibregl.Popup;
-  private readonly destinationMarkers: maplibregl.Marker[] = [];
+  private readonly routeMarkers = new Map<string, maplibregl.Marker>();
+  private routeMarkersOnScreen = new Map<string, maplibregl.Marker>();
   private readonly measurementMarkers: maplibregl.Marker[] = [];
   private readonly panoramaMarkers: maplibregl.Marker[] = [];
   private panoramaPropertyId?: string;
@@ -65,6 +67,9 @@ export class MapController {
   private routePropertyId?: string;
   private routePlaces: NearbyPlace[] = [];
   private routeLookup?: AbortController;
+  private routeSelectHandler: (place: NearbyPlace) => void = () => undefined;
+  private nearbySelectionPopup?: maplibregl.Popup;
+  private routeOriginMarker?: maplibregl.Marker;
   private measurementPropertyId?: string;
   private loaded = false;
   private areaFeature?: Feature;
@@ -118,6 +123,7 @@ export class MapController {
           : [event.lngLat.lat, event.lngLat.lng],
       ),
     );
+    this.map.on("render", () => this.updateRouteMarkers());
     this.map.on("zoom", () => this.syncSelectedZoomStyle());
   }
 
@@ -646,7 +652,9 @@ export class MapController {
     // Read nearby places from the backend cache. On a listing's first view the
     // backend reports "pending" while it builds them, so poll a few times
     // instead of giving up and closing the panel.
-    let result = await fetchNearbyPlaces(property, lookup.signal).catch(() => undefined);
+    // A deliberate Routes click may refresh an empty or failed cache once.
+    // Polling below stays read-only so it cannot enqueue an infinite job loop.
+    let result = await fetchNearbyPlaces(property, lookup.signal, true).catch(() => undefined);
     let remaining = 5;
     while (result && result.source === "pending" && remaining > 0) {
       if (lookup.signal.aborted || this.routePropertyId !== property.id) return false;
@@ -665,45 +673,10 @@ export class MapController {
     }
     onLoaded(result);
     this.routePlaces = result.places;
+    this.showRouteOrigin(property);
     const features: Feature[] = [];
     const points = [property.coordinates];
     result.places.forEach((place) => {
-      const category = NEARBY_CATEGORIES.find((item) => item.category === place.category);
-      const element = document.createElement("button");
-      element.type = "button";
-      element.className = `nearby-pin nearby-pin-${place.category}`;
-      element.dataset.category = place.category;
-      element.setAttribute("aria-label", `${place.name}, ${place.subtype}`);
-      element.append(phosphorIcon(category?.icon ?? "map-pin"));
-      element.addEventListener("click", () => {
-        onSelect(place);
-        this.focusNearby(place);
-      });
-      const hoverPopup = new maplibregl.Popup({
-        anchor: "bottom",
-        closeButton: false,
-        closeOnClick: false,
-        offset: 18,
-        className: "nearby-popup",
-      }).setDOMContent(nearbyPopupContent(place, category?.icon ?? "map-pin"));
-      const showHover = () => {
-        if (!hoverPopup.isOpen()) hoverPopup.setLngLat(toLngLat(place.coordinates)).addTo(this.map);
-      };
-      const hideHover = () => hoverPopup.remove();
-      element.addEventListener("pointerenter", showHover);
-      element.addEventListener("pointerleave", hideHover);
-      element.addEventListener("focus", showHover);
-      element.addEventListener("blur", hideHover);
-      this.destinationMarkers.push(
-        new maplibregl.Marker({
-          element,
-          anchor: "center",
-          opacityWhenCovered: 1,
-          subpixelPositioning: true,
-        })
-          .setLngLat(toLngLat(place.coordinates))
-          .addTo(this.map),
-      );
       features.push({
         type: "Feature",
         properties: { category: place.category },
@@ -714,14 +687,17 @@ export class MapController {
       });
       points.push(place.coordinates);
     });
+    this.updateRoutePlaceSources([]);
+    this.routeSelectHandler = onSelect;
     if (!features.length) return false;
     // Do not draw straight lines on first paint: show the pins immediately and
     // let each line appear as its road-following route resolves. This avoids the
     // off-looking straight-line flash before routing completes.
     this.setSourceData(SOURCE_IDS.routes, featureCollection([]));
+    this.map.setPadding(emptyPadding());
     this.map.fitBounds(coordinateBounds(points), {
-      padding: selectionPadding(),
-      maxZoom: 16,
+      padding: routePanelPadding(),
+      maxZoom: 14,
       duration: reducedMotion() ? 0 : 700,
     });
     void this.traceRoadRoutes(property, result.places, features, lookup);
@@ -779,12 +755,135 @@ export class MapController {
     await Promise.all(Array.from({ length: concurrency }, worker));
   }
 
+  private updateRoutePlaceSources(categories: readonly NearbyPlace["category"][]): void {
+    this.routeMarkers.forEach((marker) => marker.remove());
+    this.routeMarkers.clear();
+    this.routeMarkersOnScreen.clear();
+    NEARBY_CATEGORIES.forEach(({ category }) => {
+      const source = this.map.getSource(routePlaceSourceId(category)) as GeoJSONSource | undefined;
+      if (!source) return;
+      const visible = categories.length === 0 || categories.includes(category);
+      source.setData(featureCollection(visible
+        ? this.routePlaces.filter((place) => place.category === category).map((place) => ({
+            type: "Feature",
+            properties: { pid: place.id, category },
+            geometry: { type: "Point", coordinates: toLngLat(place.coordinates) },
+          }))
+        : []));
+    });
+  }
+
+  private showRouteOrigin(property: Property): void {
+    this.routeOriginMarker?.remove();
+    const element = document.createElement("div");
+    element.className = "route-origin-pin";
+    element.setAttribute("role", "img");
+    element.setAttribute("aria-label", `${property.title} location. Routes start here.`);
+    element.title = `${property.title}. Route starting point`;
+    const body = document.createElement("span");
+    body.className = "route-origin-pin-body";
+    body.append(phosphorIcon("map-pin"));
+    const accent = document.createElement("span");
+    accent.className = "route-origin-pin-accent";
+    accent.setAttribute("aria-hidden", "true");
+    element.append(body, accent);
+    this.routeOriginMarker = new maplibregl.Marker({ element, anchor: "bottom" })
+      .setLngLat(toLngLat(property.coordinates))
+      .addTo(this.map);
+  }
+
+  private updateRouteMarkers(): void {
+    if (!this.routePropertyId) return;
+    const next = new Map<string, maplibregl.Marker>();
+    NEARBY_CATEGORIES.forEach(({ category, icon }) => {
+      const sourceId = routePlaceSourceId(category);
+      const source = this.map.getSource(sourceId) as GeoJSONSource | undefined;
+      if (!source) return;
+      this.map.querySourceFeatures(sourceId).forEach((feature) => {
+        if (feature.geometry.type !== "Point") return;
+        const coordinates = feature.geometry.coordinates as [number, number];
+        const properties = feature.properties as Record<string, unknown>;
+        const clustered = Boolean(properties.cluster);
+        const key = clustered
+          ? `cluster:${category}:${properties.cluster_id}`
+          : `place:${category}:${properties.pid}`;
+        let marker = this.routeMarkers.get(key);
+        if (!marker) {
+          if (clustered) {
+            const clusterId = Number(properties.cluster_id);
+            const element = nearbyClusterElement(category, icon, Number(properties.point_count));
+            element.addEventListener("click", () => {
+              source.getClusterExpansionZoom(clusterId).then((zoom) => {
+                this.map.setPadding(emptyPadding());
+                this.map.easeTo({
+                  center: coordinates,
+                  zoom: zoom ?? this.map.getZoom() + 2,
+                  padding: routePanelPadding(),
+                  duration: reducedMotion() ? 0 : 500,
+                });
+              }).catch(() => undefined);
+            });
+            marker = new maplibregl.Marker({ element, anchor: "center" });
+          } else {
+            const place = this.routePlaces.find((item) => item.id === properties.pid);
+            if (!place) return;
+            const element = document.createElement("button");
+            element.type = "button";
+            element.className = `nearby-pin nearby-pin-${place.category}`;
+            element.dataset.category = place.category;
+            element.setAttribute("aria-label", `${place.name}, ${place.subtype}`);
+            element.append(phosphorIcon(icon));
+            const popup = new maplibregl.Popup({
+              anchor: "bottom",
+              closeButton: false,
+              closeOnClick: false,
+              offset: 18,
+              className: "nearby-popup",
+            }).setDOMContent(nearbyPopupContent(place, icon));
+            const show = () => popup.setLngLat(toLngLat(place.coordinates)).addTo(this.map);
+            const hide = () => popup.remove();
+            element.addEventListener("click", () => {
+              this.routeSelectHandler(place);
+              this.focusNearby(place);
+            });
+            element.addEventListener("pointerenter", show);
+            element.addEventListener("pointerleave", hide);
+            element.addEventListener("focus", show);
+            element.addEventListener("blur", hide);
+            marker = new maplibregl.Marker({ element, anchor: "center", opacityWhenCovered: 1 });
+          }
+          marker.setLngLat(coordinates);
+          this.routeMarkers.set(key, marker);
+        }
+        marker.setLngLat(coordinates);
+        next.set(key, marker);
+        if (!this.routeMarkersOnScreen.has(key)) marker.addTo(this.map);
+      });
+    });
+    this.routeMarkersOnScreen.forEach((marker, key) => {
+      if (!next.has(key)) marker.remove();
+    });
+    this.routeMarkersOnScreen = next;
+  }
+
   focusNearby(place: NearbyPlace): void {
+    const category = NEARBY_CATEGORIES.find((item) => item.category === place.category);
+    this.nearbySelectionPopup?.remove();
+    this.nearbySelectionPopup = new maplibregl.Popup({
+      anchor: "bottom",
+      closeButton: true,
+      offset: 18,
+      className: "nearby-popup",
+    })
+      .setLngLat(toLngLat(place.coordinates))
+      .setDOMContent(nearbyPopupContent(place, category?.icon ?? "map-pin"))
+      .addTo(this.map);
+    this.map.setPadding(emptyPadding());
     this.map.easeTo({
       center: toLngLat(place.coordinates),
       zoom: Math.max(this.map.getZoom(), 16),
       duration: reducedMotion() ? 0 : 600,
-      padding: selectionPadding(),
+      padding: routePanelPadding(),
     });
   }
 
@@ -793,12 +892,7 @@ export class MapController {
    * selection is the inclusive All state. Driven by the nearby panel chips.
    */
   filterRoutes(categories: readonly NearbyPlace["category"][]): void {
-    this.destinationMarkers.forEach((marker) => {
-      const element = marker.getElement();
-      const match = categories.length === 0
-        || categories.includes(element.dataset.category as NearbyPlace["category"]);
-      element.style.display = match ? "" : "none";
-    });
+    this.updateRoutePlaceSources(categories);
     if (this.map.getLayer("property-routes-line")) {
       this.map.setFilter(
         "property-routes-line",
@@ -813,23 +907,30 @@ export class MapController {
       ? this.routePlaces.filter((place) => categories.includes(place.category))
       : this.routePlaces;
     if (visiblePlaces.length === 0) return;
-    const camera = this.map.cameraForBounds(
+    this.map.setPadding(emptyPadding());
+    this.map.fitBounds(
       coordinateBounds([property.coordinates, ...visiblePlaces.map((place) => place.coordinates)]),
-      { padding: routePanelPadding(), maxZoom: categories.length > 0 ? 16 : 14 },
+      {
+        padding: routePanelPadding(),
+        maxZoom: 13.5,
+        duration: reducedMotion() ? 0 : 700,
+      },
     );
-    if (!camera) return;
-    this.map.flyTo({
-      ...camera,
-      duration: reducedMotion() ? 0 : 700,
-      essential: false,
-    });
   }
 
   hideRoutes(): void {
     this.routeLookup?.abort();
     this.routeLookup = undefined;
-    this.destinationMarkers.splice(0).forEach((marker) => marker.remove());
+    this.routeMarkers.forEach((marker) => marker.remove());
+    this.routeMarkers.clear();
+    this.routeMarkersOnScreen.clear();
+    this.nearbySelectionPopup?.remove();
+    this.nearbySelectionPopup = undefined;
+    this.routeOriginMarker?.remove();
+    this.routeOriginMarker = undefined;
     this.routePlaces = [];
+    this.routeSelectHandler = () => undefined;
+    this.updateRoutePlaceSources([]);
     this.setSourceData(SOURCE_IDS.routes, featureCollection([]));
     this.routePropertyId = undefined;
   }
@@ -927,6 +1028,22 @@ export class MapController {
         ],
         "line-width": 4,
       },
+    });
+    NEARBY_CATEGORIES.forEach(({ category }) => {
+      const sourceId = routePlaceSourceId(category);
+      this.map.addSource(sourceId, {
+        type: "geojson",
+        data: featureCollection([]),
+        cluster: true,
+        clusterRadius: 52,
+        clusterMaxZoom: ROUTE_CLUSTER_MAX_ZOOM,
+      });
+      this.map.addLayer({
+        id: `${sourceId}-probe`,
+        type: "circle",
+        source: sourceId,
+        paint: { "circle-radius": 0, "circle-opacity": 0 },
+      });
     });
     this.map.addSource(SOURCE_IDS.draft, geoJsonSource());
     this.map.addSource(SOURCE_IDS.neighbors, geoJsonSource());
@@ -1220,6 +1337,33 @@ function spanText(text: string): HTMLSpanElement {
   return span;
 }
 
+function routePlaceSourceId(category: NearbyPlace["category"]): string {
+  return `property-route-places-${category}`;
+}
+
+function nearbyClusterElement(
+  category: NearbyPlace["category"],
+  icon: string,
+  count: number,
+): HTMLButtonElement {
+  const element = document.createElement("button");
+  element.type = "button";
+  element.className = `nearby-cluster nearby-cluster-${category}`;
+  element.setAttribute("aria-label", `${count} ${category} places. Zoom in to separate them.`);
+  const icons = document.createElement("span");
+  icons.className = "nearby-cluster-icons";
+  icons.setAttribute("aria-hidden", "true");
+  const glyph = document.createElement("span");
+  glyph.className = "nearby-cluster-icon";
+  glyph.append(phosphorIcon(icon));
+  icons.append(glyph);
+  const total = document.createElement("span");
+  total.className = "nearby-cluster-count";
+  total.textContent = String(count);
+  element.append(icons, total);
+  return element;
+}
+
 /** Small hover card for a nearby place: category icon, name, then distance. */
 function nearbyPopupContent(place: NearbyPlace, icon: string): HTMLElement {
   const card = document.createElement("div");
@@ -1292,6 +1436,10 @@ function routePanelPadding(): { top: number; right: number; bottom: number; left
     return { top: 92, right: 28, bottom: Math.round(innerHeight * 0.58), left: 28 };
   }
   return { top: 96, right: 420, bottom: 72, left: 540 };
+}
+
+function emptyPadding(): { top: number; right: number; bottom: number; left: number } {
+  return { top: 0, right: 0, bottom: 0, left: 0 };
 }
 
 function readableEdgeAngle(a: Coordinate, b: Coordinate): number {

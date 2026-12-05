@@ -52,11 +52,26 @@
   }
 }
 .nearby-popup .maplibregl-popup-content {
-  padding: 8px 12px;
-  border-radius: 10px;
-  box-shadow: 0 8px 22px rgb(14 18 46 / 28%);
+  min-width: 180px;
+  padding: 10px 34px 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--color-brand) 18%, white);
+  border-radius: 12px;
+  box-shadow: 0 10px 28px rgb(14 18 46 / 30%);
 }
-.nearby-popup .maplibregl-popup-tip { display: none; }
+.nearby-popup.maplibregl-popup-anchor-bottom .maplibregl-popup-tip {
+  border-top-color: #fff;
+  filter: drop-shadow(0 3px 2px rgb(14 18 46 / 18%));
+}
+.nearby-popup .maplibregl-popup-close-button {
+  top: 5px;
+  right: 5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  color: var(--color-muted);
+  font-size: 1.1rem;
+}
+.nearby-popup .maplibregl-popup-close-button:hover { background: var(--color-tint); }
 /* Hover card: category icon badge, place name, then distance. */
 .nearby-popup-card {
   display: flex;
@@ -121,6 +136,61 @@
 .nearby-pin-groceries { background: #2f9e52; }
 .nearby-pin-health { background: #e5484d; }
 .nearby-pin-finance { background: #8a4fd8; }
+.route-origin-pin {
+  width: 58px;
+  height: 68px;
+  z-index: 12;
+  filter: drop-shadow(0 8px 10px rgb(14 18 46 / 42%));
+  pointer-events: none;
+}
+.route-origin-pin::after {
+  position: absolute;
+  right: 12px;
+  bottom: 2px;
+  left: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: rgb(14 18 46 / 28%);
+  content: "";
+  filter: blur(4px);
+}
+.route-origin-pin-body {
+  position: absolute;
+  top: 0;
+  left: 4px;
+  display: grid;
+  width: 50px;
+  height: 50px;
+  place-items: center;
+  border: 4px solid #fff;
+  border-radius: 50%;
+  background: var(--color-night);
+  color: #fff;
+  font-size: 1.45rem;
+}
+.route-origin-pin-body::after {
+  position: absolute;
+  bottom: -16px;
+  left: 11px;
+  width: 20px;
+  height: 20px;
+  border-right: 4px solid #fff;
+  border-bottom: 4px solid #fff;
+  background: var(--color-night);
+  content: "";
+  transform: rotate(45deg);
+}
+.route-origin-pin-accent {
+  position: absolute;
+  top: 3px;
+  right: 3px;
+  width: 14px;
+  height: 14px;
+  z-index: 1;
+  border: 3px solid var(--color-night);
+  border-radius: 50%;
+  background: var(--color-neon);
+}
 /* Grouped place badge: category colour and icons identify what is inside. The
    icon row sits above the count so the cluster stays compact on the map. */
 .nearby-cluster {

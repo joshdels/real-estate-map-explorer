@@ -105,11 +105,23 @@
 .nearby-map-filters {
   display: none;
   flex-wrap: wrap;
-  gap: 7px;
-  margin-bottom: 14px;
+  gap: 5px;
+  margin-bottom: 10px;
 }
 .nearby-map-panel.has-results .nearby-map-filters { display: flex; }
-.nearby-map-filters .detail-nearby-chip { min-height: 40px; font-size: 0.74rem; }
+.nearby-map-filters .detail-nearby-chip {
+  min-height: 40px;
+  gap: 4px;
+  padding-inline: 9px;
+  font-size: 0.68rem;
+}
+.nearby-map-filters .detail-nearby-chip > .ph { font-size: 0.8rem; }
+.nearby-map-filters .detail-nearby-chip-count {
+  min-width: 16px;
+  height: 16px;
+  padding-inline: 4px;
+  font-size: 0.6rem;
+}
 .nearby-map-panel.has-results .nearby-map-list {
   grid-template-columns: minmax(0, 1fr);
   gap: 18px;

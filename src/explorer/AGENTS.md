@@ -27,4 +27,6 @@ Imperative browser modules behind `/` and `/explore`. Adds to the root and `src/
 - New listings get `adminArea` from `boundaries.locate()`; save the listing even when the lookup fails.
 - Keep 360 view points hidden until **360 views** is pressed, then hide them when selection closes or changes. Clicking a small circular point opens its embedded viewer.
 - Keep zoom controls but do not show a compass, `N` badge, or separate north marker.
+- Nearby route places cluster separately by category through zoom 14. Category filters hide the other cluster sources and route lines. Keep the category-colored route trails visible at overview zoom, and reserve both open side panels when framing a selected place.
+- While nearby routes are open, keep one large pointed origin pin anchored to the selected lot. It must remain visually distinct from every place category and cluster.
 - Create dynamic icons with `phosphorIcon(name)` from `dom.ts`; use regular Phosphor class names from the official catalog. Do not insert SVG strings, use `innerHTML`, or fall back to emoji/Unicode pictograms. Static explorer markup may use matching `ph ph-*` classes.

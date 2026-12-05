@@ -40,7 +40,11 @@ export class NearbyPanel {
     this.panel.classList.add("has-results");
     if (!result.places.length) {
       this.status.hidden = false;
-      this.status.textContent = "No nearby places found for this lot.";
+      this.status.textContent = result.source === "error"
+        ? "OpenStreetMap could not be reached. Press Routes to try again."
+        : result.source === "pending"
+          ? "Nearby places are still loading. Press Routes to check again."
+          : "No mapped nearby places were found within 1.5 km. Press Routes to refresh.";
       this.list.replaceChildren();
       this.filters.replaceChildren();
       return;
@@ -60,7 +64,7 @@ export class NearbyPanel {
     const chips: HTMLButtonElement[] = [this.chip("All", null, this.places.length)];
     for (const meta of NEARBY_CATEGORIES) {
       const count = this.places.filter((place) => place.category === meta.category).length;
-      if (count > 0) chips.push(this.chip(meta.label, meta.category, count, meta.icon));
+      if (count > 0) chips.push(this.chip(compactFilterLabel(meta), meta.category, count, meta.icon));
     }
     this.filters.replaceChildren(...chips);
   }
@@ -174,4 +178,10 @@ export class NearbyPanel {
     });
     return button;
   }
+}
+
+function compactFilterLabel(meta: NearbyCategoryMeta): string {
+  if (meta.category === "dining") return "Food";
+  if (meta.category === "health") return "Health";
+  return meta.label;
 }

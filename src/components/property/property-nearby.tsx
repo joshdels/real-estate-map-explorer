@@ -40,7 +40,7 @@ const BASEMAPS: { key: BasemapKey; label: string }[] = [
   { key: "osm", label: "Street map" },
 ];
 
-type Status = "loading" | "ready" | "error";
+type Status = "loading" | "ready" | "empty" | "error";
 
 export function PropertyNearby({
   id,
@@ -64,22 +64,29 @@ export function PropertyNearby({
     let cancelled = false;
     let timer: ReturnType<typeof setTimeout> | undefined;
     // Poll while the backend builds the places: ~5 tries, 2.5s apart.
-    const attempt = (remaining: number) => {
-      fetchNearbyPlaces({ id, coordinates }, controller.signal)
+    const attempt = (remaining: number, refreshEmpty = false) => {
+      fetchNearbyPlaces({ id, coordinates }, controller.signal, refreshEmpty)
         .then((result) => {
           if (cancelled) return;
           if (result.source === "pending" && remaining > 0) {
-            timer = setTimeout(() => attempt(remaining - 1), 2500);
+            const delay = Math.min(Math.max(result.retryAfterMs ?? 2500, 1000), 10_000);
+            timer = setTimeout(() => attempt(remaining - 1), delay);
             return;
           }
           setPlaces(result.places);
-          setStatus(result.places.length > 0 ? "ready" : "error");
+          setStatus(
+            result.places.length > 0
+              ? "ready"
+              : result.source === "empty"
+                ? "empty"
+                : "error",
+          );
         })
         .catch(() => {
           if (!cancelled) setStatus("error");
         });
     };
-    attempt(5);
+    attempt(5, true);
     return () => {
       cancelled = true;
       if (timer) clearTimeout(timer);
@@ -162,6 +169,8 @@ export function PropertyNearby({
           ? "Finding nearby places from OpenStreetMap…"
           : status === "ready"
             ? "Nearby places from OpenStreetMap, by straight-line distance from the lot."
+            : status === "empty"
+              ? "No mapped nearby places were found within 1.5 km."
             : "Nearby places are unavailable right now."}
       </p>
 
