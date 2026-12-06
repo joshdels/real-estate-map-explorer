@@ -1,12 +1,39 @@
 # Smart Property Solutions
 
-Listing media supports ordered photos with buyer-facing titles and coordinate-based 360 view points that buyers can toggle on the lot map.
-The fictional seed includes ordered sample photos and two map-based 360 view points for every lot.
-Nearby routes use OpenStreetMap place data with compact multi-select filters, per-category map clusters, collapsible groups, and panel-aware map framing. Place pins stay anchored during pan and remain visible at close zoom. The Django API stores each completed 1.5 km lookup and its ready, empty, or failed state, so repeat views load from the database and never poll indefinitely.
-The lot action panel can open Google Maps driving directions to the selected lot coordinates.
-Links that open a parcel map or lot detail show the shared aerial loading screen immediately.
-
 A Next.js App Router + TypeScript application for Philippine land shown on a satellite map. Sellers manage their land, buyers open map markers to see details, and staff review listings and reports.
+
+![Homepage hero: find land on the map, sell land to ready buyers](docs/screenshots/homepage-hero.png)
+
+## Screenshots
+
+### Explore the map
+
+Browse every listing on a satellite map. Price markers cluster by area and show a range as you zoom out, and each provider has a contact card with a direct call and a link to their page. Choosing a province draws the official administrative outline and filters the markers to that area.
+
+| National overview | Province filter |
+| --- | --- |
+| ![Satellite map of the Philippines with clustered price markers and a provider contact card](docs/screenshots/map-national-overview.png) | ![Davao del Sur selected, its administrative boundary outlined on the map](docs/screenshots/map-province-boundary.png) |
+
+### Understand a lot
+
+Open a lot to see its price, size, status, photos, utilities, and official area. **Nearby routes** lists schools, food, healthcare, and more within 1.5 km, grouped by category and drawn on the map. **Lot Layout** shows geodesic edge lengths and perimeter (estimates, not surveys), and **360 views** opens look-around points captured on the lot.
+
+| Nearby routes: schools | Nearby routes: healthcare |
+| --- | --- |
+| ![Lot detail with a nearby schools panel and routes drawn on the map](docs/screenshots/lot-nearby-routes-schools.png) | ![Lot detail with a nearby healthcare panel and a route to a hospital](docs/screenshots/lot-nearby-routes-health.png) |
+
+| Lot Layout dimensions | Utilities and 360 views |
+| --- | --- |
+| ![Lot boundary with edge lengths and corners labelled on the satellite view](docs/screenshots/lot-layout-dimensions.png) | ![Utilities list and 360 view points for a lot](docs/screenshots/lot-utilities-360.png) |
+
+![Full-screen 360 view captured inside a lot](docs/screenshots/lot-360-view.png)
+
+## Highlights
+
+- Listing media supports ordered photos with buyer-facing titles and coordinate-based 360 view points that buyers can toggle on the lot map. The fictional seed includes ordered sample photos and two map-based 360 view points for every lot.
+- Nearby routes use OpenStreetMap place data with compact multi-select filters, per-category map clusters, collapsible groups, and panel-aware map framing. Place pins stay anchored during pan and remain visible at close zoom. The Django API stores each completed 1.5 km lookup and its ready, empty, or failed state, so repeat views load from the database and never poll indefinitely.
+- The lot action panel can open Google Maps driving directions to the selected lot coordinates.
+- Links that open a parcel map or lot detail show the shared aerial loading screen immediately.
 
 > Bundled listings, providers, reviews, boundaries, prices, routes, availability, contact details, and media are fictional and unverified. Boundary dimensions are geodesic estimates, not surveys. Administrative outlines are simplified and are not legal boundaries. The role system is a local demo, not authentication.
 
@@ -176,7 +203,7 @@ and a link to that account's dashboard or staff console.
 
 For deployment, set `NEXT_PUBLIC_APP_MODE=production` together with a working `NEXT_PUBLIC_API_URL`. The app never ships fictional data as live content in any mode, never falls back to browser seed data, and uses Django email login only. If the backend is missing or unavailable, the interface shows a "not connected" or empty state (and detail pages 404) instead of sample records. See [`docs/architecture-connectivity.md`](docs/architecture-connectivity.md) for the full connectivity, caching, and background-route design.
 
-Detailed documentation:
+Detailed documentation (see the [`docs/` index](docs/README.md) for the full list):
 
 - [`docs/API.md`](docs/API.md): endpoints, cookies, CORS, errors, and fallback behavior.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): runtime, data flow, and trust boundaries.

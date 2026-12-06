@@ -290,7 +290,7 @@ body:has(.app-shell) {
     display: none;
   }
   .map-actions {
-    top: calc(64px + 62px + max(12px, env(safe-area-inset-top)));
+    top: calc(52px + 62px + max(12px, env(safe-area-inset-top)));
     left: auto;
     right: max(12px, env(safe-area-inset-right));
     gap: 7px;
@@ -341,6 +341,10 @@ body:has(.app-shell) {
     right: 0;
     bottom: 0;
     left: 0;
+    /* Override the desktop left-docked card width so the mobile sheet spans the
+       full viewport. Without this it keeps width: min(34rem, 100vw - 32px) and
+       docks left, leaving a gap on the right. */
+    width: 100%;
     height: min(66.667dvh, 720px);
     border-radius: 22px 22px 0 0;
     transform: translateY(104%);
